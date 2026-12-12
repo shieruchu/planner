@@ -4,7 +4,7 @@
 - **Проект:** Planner — мобильный планер-календарь
 - **Приложение:** https://shieruchu.github.io/planner/
 - **Репозиторий:** https://github.com/shieruchu/planner
-- **Успешный CI-запуск (verify + deploy + smoke-live):** https://github.com/shieruchu/planner/actions/runs/49006757723
+- **Успешный CI-запуск (verify + deploy + smoke-live):** https://github.com/shieruchu/planner/actions/runs/49007654222
 - **Безопасность:** [SECURITY.md](SECURITY.md) · **Рефлексия:** [REFLECTION.md](REFLECTION.md)
 
 ## 1. Комментарий к сдаче
@@ -57,7 +57,7 @@
 |---|---|
 | Приложение | https://shieruchu.github.io/planner/ |
 | Код | https://github.com/shieruchu/planner |
-| Успешный запуск проверок | https://github.com/shieruchu/planner/actions/runs/49006757723 |
+| Успешный запуск проверок | https://github.com/shieruchu/planner/actions/runs/49007654222 |
 | Первый упавший запуск (для истории, если попросят) | https://github.com/shieruchu/planner/actions/runs/49006036370 |
 
 Вход для проверяющего не нужен: основной сценарий доступен сразу. Если охота посмотреть
@@ -85,6 +85,7 @@
   горизонтальной прокрутки.
 - Ошибка: пустое название блокирует Save, набор не меняется.
 - `smoke-live` в последнем запуске CI — зелёный; ссылка на запуск в шапке.
+- Дополнительно live smoke запускался локально по тому же URL (`E2E_BASE_URL=https://shieruchu.github.io/planner/ pnpm test:e2e`) — 4/4 зелёные; CSP-meta и относительные `assets/` в опубликованном HTML на месте.
 
 ## 4. Peer review (до 18.12)
 

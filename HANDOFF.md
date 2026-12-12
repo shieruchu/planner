@@ -66,13 +66,13 @@ node $pnpm test:e2e               # Playwright: 4 smoke-теста, после b
 2. **deploy** (только `main`, после `verify`) — сборка, `configure-pages`, `upload-pages-artifact`, `deploy-pages`; окружение `github-pages`, ветка `main`.
 3. **smoke-live** — ждёт Pages и запускает `pnpm test:e2e` с `E2E_BASE_URL` опубликованного URL; артефакты со скриншотами.
 
-Первый зелёный запуск: https://github.com/shieruchu/planner/actions/runs/49006757723 (verify + deploy + smoke-live). Первый запуск падал на `gitleaks/gitleaks-action@v2` (Node 20 снят); исправлено прямым запуском бинарника в коммите `ci: run gitleaks directly and fix workflow inputs`.
+Итоговый зелёный запуск: https://github.com/shieruchu/planner/actions/runs/49007654222 (verify + deploy + smoke-live). Первый запуск падал на `gitleaks/gitleaks-action@v2` (Node 20 снят); исправлено прямым запуском бинарника в коммите `ci: run gitleaks directly and fix workflow inputs`.
 
 ## 7. Что работает и проверено
 
 - Тесты: 54 Vitest (даты и `isValidTime`, распределение шагов, прогресс, Overdue, `buildDayIndex`, `sortDeadlines`, `dayLoad`, `parseTasks`, старый демо-набор, парсеры праздников/прогноза, `App` smoke с временем, «All day», длинной задачей, битым хранилищем и XSS) + 4 Playwright (главный сценарий и F5, ошибка пустой формы, длинная задача, нагрузка до heavy и 320 px). Всё зелёное локально и в CI.
 - `pnpm build` — exit 0; CSP-meta в `dist/index.html` до `<script>`/`<link>`; относительные `assets/` работают и в preview, и на Pages.
-- Публикация: https://shieruchu.github.io/planner/ открывается по HTTPS; `smoke-live` зелёный.
+- Публикация: https://shieruchu.github.io/planner/ открывается по HTTPS; `smoke-live` зелёный. Дополнительно live smoke запускался локально (`E2E_BASE_URL=https://shieruchu.github.io/planner/ pnpm test:e2e`) — 4/4 зелёные.
 - Данные: после F5 набор и отметки на месте; ключ `cute-planner:v1` и `version: 1` не менялись; старые задачи без `time` читаются; новых ключей нет.
 - Время: `09:00` в строке, сортировка «весь день → 09:00 → 18:00», перенос сохраняет время, `All day` удаляет свойство.
 - Нагрузка: пипсы 1/2/3 и подписи `Light/Busy/Heavy day · N items`; выполненные входят в плановое число; полосы/праздник/Overdue не входят; 320 px без переполнения.

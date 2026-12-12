@@ -150,6 +150,8 @@ HTTP-заголовков для `frame-ancestors`. Полный отчёт — 
    это и есть автоматическая проверка опубликованной версии.
 
 Ссылки на запуски: https://github.com/shieruchu/planner/actions
+Последний зелёный запуск: https://github.com/shieruchu/planner/actions/runs/49007654222 (verify + deploy + smoke-live).
+Публичная версия дополнительно проверена локальным Playwright-прогоном: 4/4 теста зелёные.
 
 ## Структура проекта
 

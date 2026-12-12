@@ -468,12 +468,12 @@ interface Step {
 
 - [x] Git: `git init`, baseline ИДЗ1 одним коммитом и tag `idz1`; публичный репозиторий https://github.com/shieruchu/planner; осмысленные коммиты после базового среза.
 - [x] Автотесты: Vitest 5 + Testing Library (jsdom) — 54 теста (даты, распределение, хранилище, нагрузка, компонентный smoke, XSS, битое хранилище); Playwright — 4 smoke-теста (главный сценарий, ошибка, длинная задача, нагрузка и 320 px). Даты в тестах вычисляются от текущего дня.
-- [x] CI/CD: `.github/workflows/ci.yml` — `verify` (audit, gitleaks 8.30.1 с sha256, тесты, сборка, Playwright) → `deploy` (GitHub Pages) → `smoke-live` по опубликованной ссылке; `base: './'` для подпути Pages. Зелёный запуск: https://github.com/shieruchu/planner/actions/runs/49006757723.
+- [x] CI/CD: `.github/workflows/ci.yml` — `verify` (audit, gitleaks 8.30.1 с sha256, тесты, сборка, Playwright) → `deploy` (GitHub Pages) → `smoke-live` по опубликованной ссылке; `base: './'` для подпути Pages. Зелёный запуск: https://github.com/shieruchu/planner/actions/runs/49007654222.
 - [x] Публикация: https://shieruchu.github.io/planner/ (HTTPS, GitHub Pages, источник — GitHub Actions); smoke по живому URL прошёл.
 - [x] Время у однодневных задач: необязательное `time` в `HH:MM`, поле `Time (optional)` и `All day` в шторке, сортировка дня, показ времени, сохранение при переносе; ключ `cute-planner:v1` и `version: 1` не менялись.
 - [x] Нагрузка дня: `dayLoad` в `plan.ts` (0 / 1–2 / 3–5 / 6+), три пипса в ячейке месяца, подпись `Today · Busy day · 4 items · 2 timed` в панели и полном дне.
 - [x] Безопасность: CSP-meta в production-сборке, `referrer: no-referrer`, `pnpm audit --prod` без high, gitleaks по истории без утечек, XSS-тест, `Demo sign in` вместо «настоящего» входа, [SECURITY.md](SECURITY.md), [.env.example](.env.example) без секретов.
-- [x] Проверки: 390×844 и 320×844 без горизонтальной прокрутки, время и нагрузка после `F5`, пипсы не ломают ячейку, консоль опубликованной версии без ошибок и CSP-нарушений.
+- [x] Проверки: 390×844 и 320×844 без горизонтальной прокрутки, время и нагрузка после `F5`, пипсы не ломают ячейку, консоль опубликованной версии без ошибок и CSP-нарушений; независимый live smoke локальным Playwright по публичному URL — 4/4.
 - [x] `pnpm build` — exit 0: 554.51 kB JS / 38.39 kB CSS (gzip 177.87 / 8.04); предупреждение о чанке > 500 kB ожидаемо.
 - [x] Документы: README (запуск, тесты, CI, безопасность), SECURITY, PRD §2–§10, DESIGN, ARCHITECTURE, AGENTS, HANDOFF, SUBMISSION, REFLECTION, PLAN-2026-12-12.
 - [ ] Peer review двух назначенных работ и отправка формы — за владельцем (до 18.12).

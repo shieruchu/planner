@@ -22,7 +22,7 @@
 | Referer мог уходить на внешние API | Низкая | `<meta name="referrer" content="no-referrer">`. |
 | Поддельный вход выглядел как защита | Средняя | В футере `Demo sign in`, на экране входа — пометка «Mock only — no real account, no email, no data protection». `SECURITY.md` и README прямо говорят, что это не аутентификация. |
 | Зависимости с уязвимостями | Средняя | `pnpm audit --prod --audit-level=high` в CI; на 2026-12-12 — «No known vulnerabilities found». |
-| Секреты в истории Git | Высокая, если бы были | gitleaks 8.30.1 с проверкой sha256 сканирует всю историю в CI; локальная проверка: 4 коммита, утечек нет. `.gitleaks.toml` разрешает только синтетическую демо-пару. |
+| Секреты в истории Git | Высокая, если бы были | gitleaks 8.30.1 с проверкой sha256 сканирует всю историю в CI; на 2026-12-12 утечек нет. `.gitleaks.toml` разрешает только синтетическую демо-пару. |
 | XSS через названия задач | Высокая, если бы были | React экранирует всё; `dangerouslySetInnerHTML` не используется. Тест с `<img onerror>` подтверждает, что payload остаётся текстом. |
 | Третьи стороны в рантайме | Низкая | Нет сторонних скриптов, аналитики, iframe и внешних шрифтов — всё собирается локально. |
 
@@ -39,7 +39,7 @@
 
 ```powershell
 pnpm audit --prod --audit-level=high
-# gitleaks запускается в CI; локально — бинарником 8.30.1:
+# gitleaks запускается в CI и сканирует всю историю; локально — бинарником 8.30.1:
 # gitleaks git --config .gitleaks.toml --redact --no-banner .
 pnpm test          # включая XSS-тест и валидацию хранилища
 pnpm build         # CSP-meta попадает в dist/index.html
