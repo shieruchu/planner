@@ -211,7 +211,7 @@ export default function App() {
             </>
           ) : (
             <Button type="button" variant="link" onClick={openAuth} className="h-11 text-xs">
-              Sign in
+              Demo sign in
             </Button>
           )}
         </footer>
