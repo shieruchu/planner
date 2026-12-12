@@ -1,6 +1,6 @@
 # PLAN — v3: Google-вход, облачная синхронизация и realtime
 
-- **Статус:** в работе (ветка `feat/google-auth`); `main` и тег `idz2` — стабильная сдача ИДЗ2, не тронуты.
+- **Статус:** реализовано и опубликовано 2026-12-13 (PR #1, merge в `main`); `main` и тег `idz2` — стабильная сдача ИДЗ2, поверх неё v3.
 - **Основание:** запрос владельца — настоящий Google-вход, облачные задачи, импорт гостевых данных и realtime до дедлайна ИДЗ2 (13.12).
 - **Приложение:** https://shieruchu.github.io/planner/ · **Код:** https://github.com/shieruchu/planner
 - **Связанные документы:** [PRD.md](PRD.md), [ARCHITECTURE.md](ARCHITECTURE.md) §13, [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md), [SUPABASE.md](SUPABASE.md), [README.md](README.md), [HANDOFF.md](HANDOFF.md), [SUBMISSION.md](SUBMISSION.md), [AGENTS.md](AGENTS.md)
@@ -73,8 +73,8 @@ App
 | `pnpm test:e2e` — guest 4/4 + demo auth 2/2 | зелёные локально (persistence, A/B isolation, realtime) |
 | RLS через REST | A и B видят только свои строки; чужой `user_id` → 403 |
 | Import гостевых задач | проверен вручную: диалог → копия в B → F5 → локальная копия после выхода; B сброшен |
-| Google provider | включён (`external.google: true`), authorize → `accounts.google.com`; логин подтверждает владелец |
-| Live CI + smoke | после PR/merge и Actions vars |
+| Google provider | включён (`external.google: true`), authorize → `accounts.google.com`; локальный вход подтверждён владельцем |
+| Live CI + smoke | PR #1 зелёный; merge-run [49039327602](https://github.com/shieruchu/planner/actions/runs/49039327602) — verify + deploy + smoke-live; live E2E 6/6 |
 
 ## 6. Порядок
 

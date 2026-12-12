@@ -1,21 +1,21 @@
-# Хендофф: Planner — v2 опубликован, v3 (Google + облако) в ветке
+# Хендофф: Planner — v2 (idz2) и v3 (Google + облако) опубликованы
 
 - **Дата:** 2026-12-13
-- **Стабильная сдача:** `main` на `700507a`, тег `idz2`, CI #4 зелёный, приложение https://shieruchu.github.io/planner/
-- **v3:** ветка `feat/google-auth` — Supabase Auth (Google + демо A/B), облачные задачи, импорт, realtime. **В `main` пока не входит.**
+- **Стабильная сдача:** `main` содержит v3; тег `idz2` — срез до v3; приложение https://shieruchu.github.io/planner/
+- **v3:** опубликован 2026-12-13 через PR #1 — Supabase Auth (Google + демо A/B), облачные задачи, импорт, realtime. CI run 49039327602 зелёный, live E2E 6/6.
 - **Репозиторий:** https://github.com/shieruchu/planner
 - **Настройка:** [SUPABASE.md](SUPABASE.md) · **Безопасность:** [SECURITY.md](SECURITY.md) · **Приватность:** [PRIVACY.md](PRIVACY.md)
 - **Планы:** [PLAN-2026-12-13-google-auth.md](PLAN-2026-12-13-google-auth.md) · [PLAN-2026-12-12-idz2.md](PLAN-2026-12-12-idz2.md)
 
 ## 1. Что где
 
-| | `main` (idz2) | `feat/google-auth` (v3) |
+| | `idz2` (тег) | `main` (v3) |
 |---|---|---|
-| Вход | mock удалён в v3; в основной сдаче ещё mock | Google OAuth + демо A/B |
+| Вход | mock удалён в v3; в срезе idz2 ещё mock | Google OAuth + демо A/B |
 | Данные | `localStorage`, `cute-planner:v1` | + Supabase `planner_state` (JSONB, RLS) |
 | Синхронизация | нет | облако + realtime |
-| Тесты | 54 Vitest + 4 Playwright | 73 Vitest + 4 guest E2E + 2 auth E2E (skip без демо-кредов) |
-| Сборка | 554.51 kB JS | 571.45 kB JS |
+| Тесты | 54 Vitest + 4 Playwright | 73 Vitest + 6 Playwright |
+| Сборка | 554.51 kB JS | 783.08 kB JS (cloud) |
 
 ## 2. Сценарий (гость)
 
@@ -68,12 +68,13 @@ node $pnpm test:e2e
 - cloud build с env, CSP с `https://<host>`/`wss://<host>`, 783.08 kB JS;
 - `pnpm test` 73/73;
 - импорт гостевых задач через UI: диалог → копия → F5 → локальная копия после выхода; B сброшен;
-- Google provider включён (`external.google: true`), authorize → `accounts.google.com`.
+- Google provider включён (`external.google: true`), authorize → `accounts.google.com`; локальный Google-вход подтверждён владельцем.
+- Live: PR #1 смержен; CI run 49039327602 `verify → deploy → smoke-live` зелёный; live E2E 6/6 (guest + demo A/B + realtime).
 
 Не проверено:
-- Полный Google-логин в браузере (владелец, 2FA).
-- Live-деплой и Actions vars/secrets; CI auth-тесты до PR.
-- Ошибки сети/сессии на живом URL; CSP-консоль после merge.
+- Google-вход на живом URL (локально работает; live-редирект подтвердит владелец).
+- Ошибки сети/сессии на живом URL; CSP-консоль после merge (CSP host в HTML проверен).
+- Импорт гостевых задач на живом URL (локально проверен).
 
 ## 7. Ограничения v3
 
@@ -86,21 +87,20 @@ node $pnpm test:e2e
 
 ## 8. Следующий шаг
 
-1. Владелец создаёт Supabase/Google, выполняет SQL, добавляет `.env.local`, демо A/B, Actions vars/secrets.
-2. Я перезапускаю dev, проверяю demo A/B, RLS, import, realtime, Google (вручную владельцем).
-3. Обновляю HANDOFF/SUBMISSION/PRD под live, коммичу ветку; владелец пушит.
-4. CI зелёный → merge в `main` → deploy + smoke-live → живая проверка.
-5. Если не зелёное до 16:00 — **не мержим**, сдаём `idz2` (тег уже есть).
+1. Владелец проверяет Google-вход на живом URL https://shieruchu.github.io/planner/ (локально уже работает) и demo A/B в приватном окне.
+2. Обновить SUBMISSION/README финальным run (`49039327602`) и отправить форму с ссылками, комментарием и демо-кредами.
+3. Peer review двух работ до 18.12.
+4. При желании: удаление аккаунта/экспорт JSON, PWA/офлайн, Google Calendar export.
 
 ## 9. Запрос для новой сессии
 
-> Прочитай PRD.md, ARCHITECTURE.md, SECURITY.md, SUPABASE.md и HANDOFF.md. Planner — мобильный планер (Vite + React 19 + TS, shadcn/ui, Tailwind 4, Motion, dnd-kit). Стабильная версия: https://shieruchu.github.io/planner/ (`main`, тег `idz2`); v3 с Google-входом и Supabase — в ветке `feat/google-auth`. Локально: http://127.0.0.1:5173/, исходники: `%USERPROFILE%\Documents\deepseek-harness\default-workspace`.
+> Прочитай PRD.md, ARCHITECTURE.md, SECURITY.md, SUPABASE.md и HANDOFF.md. Planner — мобильный планер (Vite + React 19 + TS, shadcn/ui, Tailwind 4, Motion, dnd-kit). Опубликованная версия: https://shieruchu.github.io/planner/ (`main`, тег `idz2` — срез до v3); v3 с Google-входом и Supabase уже в `main` и live. Локально: http://127.0.0.1:5173/, исходники: `%USERPROFILE%\Documents\deepseek-harness\default-workspace`.
 >
 > Задача: [вставь задачу].
 >
-> v3: Supabase Auth (Google + демо A/B), `planner_state` JSONB с RLS, realtime, импорт гостевых задач; guest-first; 73 Vitest, guest E2E 4/4, auth E2E skip без `E2E_DEMO_*`. Настройка — SUPABASE.md.
+> v3: Supabase Auth (Google + демо A/B), `planner_state` JSONB с RLS, realtime, импорт гостевых задач; guest-first; 73 Vitest, 6 Playwright. Настройка — SUPABASE.md.
 >
-> Ограничения: Google consent может быть Testing; last-write-wins; free tier Supabase засыпает; токен в localStorage; demo A/B только для проверки; v3 не мержится без live-проверки.
+> Ограничения: Google consent может быть Testing; last-write-wins; free tier Supabase засыпает; токен в localStorage; demo A/B только для проверки.
 >
 > Правила: `cute-planner:v1` не менять; RLS не отключать; service role не в клиент; 44 px/16 px/`min-width:0`; CSP host из env; после правок — test/build/e2e и скриншоты 390/320; в DSH команды требуют расширенных прав (EPERM на net use).
 >

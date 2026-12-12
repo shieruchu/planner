@@ -1,6 +1,6 @@
 # ARCHITECTURE — Planner, как устроено на самом деле
 
-- **Статус:** фактическая реализация v1 и изменений ИДЗ2 (время задач, нагрузка дня, тесты, CI); v3 (Supabase Auth, облако, realtime) — в ветке `feat/google-auth`, в `main` пока не входит
+- **Статус:** фактическая реализация v1 и изменений ИДЗ2 (время задач, нагрузка дня, тесты, CI); v3 (Supabase Auth, облако, realtime) опубликована 2026-12-13
 - **Актуально на:** 2026-12-13 (публикация — https://shieruchu.github.io/planner/)
 - **Спецификация:** [PRD.md](PRD.md) · **Оформление:** [DESIGN.md](DESIGN.md) · **Безопасность:** [SECURITY.md](SECURITY.md)
 - **Предложения на будущее** вынесены в §9, временный mock-вход — в §10; частью v1 не являются
@@ -479,7 +479,7 @@ form-action 'none'`), в dev её нет. `index.html` содержит `referre
 https://github.com/shieruchu/planner, запуски — https://github.com/shieruchu/planner/actions.
 Аудит и остаточные риски — [SECURITY.md](SECURITY.md), шаги плана — [PLAN-2026-12-12-idz2.md](PLAN-2026-12-12-idz2.md).
 
-## 13. Облако: Supabase, RLS и realtime (v3, ветка `feat/google-auth`)
+## 13. Облако: Supabase, RLS и realtime (v3, live с 2026-12-13)
 
 **Слои.** `src/lib/supabase.ts` (клиент, env, `appBaseUrl`) → `src/hooks/useAuth.ts`
 (Google OAuth PKCE, демо email/password, сессия) и `src/lib/cloudStore.ts`

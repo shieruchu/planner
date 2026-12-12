@@ -4,7 +4,7 @@
 
 **Опубликованное приложение:** https://shieruchu.github.io/planner/
 **Репозиторий:** https://github.com/shieruchu/planner
-**Ветка v3:** `feat/google-auth` — Google-вход, облачная синхронизация и realtime. `main` остаётся стабильной сдачей ИДЗ2; облако появится на публичной ссылке после проверки и merge.
+**v3 (Google-вход, Supabase, realtime):** опубликован 2026-12-13 через PR #1; CI `verify → deploy → smoke-live` зелёный. `main` и тег `idz2` — стабильная сдача ИДЗ2, поверх неё v3.
 
 Один вертикальный экран: месяц сверху, список выбранного дня снизу. Длинная задача
 превращается в шаги, которые автоматически раскладываются по дням, поэтому видно не
@@ -178,7 +178,8 @@ supabase/migrations/     SQL для planner_state, RLS, realtime
 - `pnpm test` — 73 теста зелёные (включая taskOps, cloudStore, AuthScreen).
 - `pnpm test:e2e` — 4 guest-теста + 2 demo auth (A/B, persistence, realtime) зелёные при `.env.test.local`; без демо-секретов auth-тесты `skip`.
 - `pnpm build` — exit 0; guest 571.45 kB JS, cloud build 783.08 kB JS / 39.77 kB CSS; CSP с Supabase host.
-- Демо A/B и RLS проверены через Supabase REST: чужой `user_id` → 403; local E2E 6/6.
-- Импорт гостевых задач проверен вручную; Google provider включён, redirect на `accounts.google.com` работает, сам вход подтверждает владелец.
+- **Live v3:** https://shieruchu.github.io/planner/ — guest + demo A/B + persistence + realtime, 6/6 Playwright локально и в CI.
+- Демо A/B и RLS проверены через Supabase REST: чужой `user_id` → 403; local и live E2E 6/6.
+- Импорт гостевых задач проверен вручную; Google provider включён, redirect на `accounts.google.com` работает, локальный Google-вход подтверждён владельцем.
 - Гостевой сценарий и 320/390 не сломаны; вход без env скрыт (`Local planner`).
-- Live-деплой и Actions vars — после PR/merge; до этого v3 не мержится в `main`.
+- Merge PR #1, deploy и `smoke-live` — зелёные: https://github.com/shieruchu/planner/actions/runs/49039327602
