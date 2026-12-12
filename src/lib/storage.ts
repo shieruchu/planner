@@ -57,15 +57,18 @@ const isLong = (value: unknown): value is LongTask => {
 
 const isTask = (value: unknown): value is Task => isDeadline(value) || isLong(value);
 
+/** Validates a bare task array (local storage or a cloud document). */
+export function parseTaskList(value: unknown): Task[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.every(isTask) ? (value as Task[]) : null;
+}
+
 export function parseTasks(raw: string | null): Task[] | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.version !== STORAGE_VERSION || !Array.isArray(parsed.tasks)) {
-      return null;
-    }
-    const tasks: unknown[] = parsed.tasks;
-    return tasks.every(isTask) ? (tasks as Task[]) : null;
+    if (!isRecord(parsed) || parsed.version !== STORAGE_VERSION) return null;
+    return parseTaskList(parsed.tasks);
   } catch {
     return null;
   }

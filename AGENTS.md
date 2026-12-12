@@ -17,9 +17,10 @@
 5. Новый этап: + план по образцу `PLAN-YYYY-MM-DD-*.md`; статус плана — в шапке PRD.
 6. Вход (mock или реальный): + [PLAN-2026-11-20-auth.md](PLAN-2026-11-20-auth.md); mock — временный, не защита.
 7. Внешние данные (праздники, погода): + [ARCHITECTURE.md §11](ARCHITECTURE.md), PRD §4.1, [PLAN-2026-11-20-idz-final.md](PLAN-2026-11-20-idz-final.md).
-8. Тесты, CI, публикация: + [README.md](README.md) «Тесты» и «CI/CD», [ARCHITECTURE.md §12](ARCHITECTURE.md), `.github/workflows/ci.yml`.
-9. Безопасность: + [SECURITY.md](SECURITY.md).
-10. Сдача ИДЗ2: + [SUBMISSION.md](SUBMISSION.md), [README.md](README.md), [REFLECTION.md](REFLECTION.md), [PLAN-2026-12-12-idz2.md](PLAN-2026-12-12-idz2.md).
+8. Тесты, CI, публикация: + [README.md](README.md) «Тесты» и «CI/CD», [ARCHITECTURE.md §12–§13](ARCHITECTURE.md), `.github/workflows/ci.yml`.
+9. Безопасность и приватность: + [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md).
+10. Облако/Google/Supabase: + [SUPABASE.md](SUPABASE.md), [PLAN-2026-12-13-google-auth.md](PLAN-2026-12-13-google-auth.md).
+11. Сдача ИДЗ2: + [SUBMISSION.md](SUBMISSION.md), [README.md](README.md), [REFLECTION.md](REFLECTION.md), [PLAN-2026-12-12-idz2.md](PLAN-2026-12-12-idz2.md).
 
 ## 2. Как запускать
 
@@ -48,22 +49,28 @@ node $pnpm test:e2e   # Playwright smoke; нужен build и Chromium
 
 - Стек фиксирован: без роутера, стейт-менеджера и date-библиотек; UI — только shadcn/ui.
   Новые зависимости, иконки, функции и экраны — только с согласования владельца.
-- Данные: `localStorage`, ключ `cute-planner:v1`, значение `{ version: 1, tasks }`. Даты —
-  `YYYY-MM-DD` без времени и UTC; у однодневной задачи есть необязательное `time` (`HH:MM`,
-  согласовано 2026-12-12). Шаги вложены в длинную задачу, прогресс, просрочка и нагрузка
-  вычисляются. Ключ, `version` и остальную схему менять нельзя без согласования; `time`
-  удалять/переименовывать нельзя — старые наборы должны читаться.
-- Слои: `src/lib/storage.ts` (чтение/запись/валидация, отсев старого демо-набора) →
-  `src/hooks/useTasks.ts` (мутации + автосохранение) → `src/App.tsx` (view-состояние) →
-  компоненты. Чистые правила — `src/lib/plan.ts` и `src/lib/dates.ts`: их можно проверять без DOM.
+- Данные: `localStorage` для гостя, ключ `cute-planner:v1`, значение `{ version: 1, tasks }`.
+  Даты — `YYYY-MM-DD`; у однодневной задачи есть необязательное `time` (`HH:MM`,
+  согласовано 2026-12-12). Аккаунтные задачи — Supabase `planner_state` (JSONB, RLS
+  `auth.uid() = user_id`), в `localStorage` не дублируются. Шаги вложены в длинную задачу,
+  прогресс/просрочка/нагрузка вычисляются. Ключ, `version` и схему менять нельзя без
+  согласования; `time` не удалять.
+- Слои: `src/lib/storage.ts`/`src/lib/cloudStore.ts` → `src/hooks/useTasks.ts` (гость) и
+  `src/hooks/useCloudTasks.ts` (облако) → `src/App.tsx` → компоненты. Чистые правила —
+  `src/lib/plan.ts`, `src/lib/taskOps.ts`, `src/lib/dates.ts` — проверяются без DOM.
 - **Пустой старт (2026-11-20):** демо-набора и кнопки `Reset demo` нет; первый запуск даёт
   пустой календарь, старый демо-набор из 4 задач вычищается однократно при загрузке.
   Не возвращать демо-данные без согласования.
 - Вёрстка: у ячеек и чипов обязателен `min-width: 0` (иначе `nowrap`-чипы распирают колонки);
   зоны тапа ≥44 px, поля 16 px; проверять 390 и 320 px без горизонтальной прокрутки.
-- **Mock-вход (2026-11-20)** — временный слой: фиктивные credentials, сессия
-  `planner:mock-session:v1`, задачи не разделяются по аккаунтам. Это не реальный вход и не
-  защита; см. [PLAN-2026-11-20-auth.md](PLAN-2026-11-20-auth.md) §12. Не выдавать за production.
+- **Mock-вход удалён (2026-12-13):** вместо него Supabase Auth — Google и демо A/B.
+  Сессия хранится в `localStorage` (`sb-<ref>-auth-token`); это настоящая серверная сессия,
+  RLS защищает строки. Не возвращать фиктивные credentials и `planner:mock-session:v1`.
+- **Облако (2026-12-13, v3):** `planner_state` (JSONB `tasks`), RLS, realtime.
+  Гость-first; вход скрыт без `VITE_SUPABASE_URL`/`ANON_KEY`; на `main` CI требует env.
+  Google consent может быть в Testing — проверяющие используют guest или демо A/B.
+  Last-write-wins, конфликты не мержатся. Подробности — [SUPABASE.md](SUPABASE.md),
+  [ARCHITECTURE.md §13](ARCHITECTURE.md), [SECURITY.md](SECURITY.md).
 - **Внешние данные (2026-11-20, ИДЗ)** — праздники РФ (Nager.Date) и погода Москвы (Open-Meteo):
   только чтение, без ключей и геолокации, в `localStorage` не пишутся; при сбое строки нет.
   Файлы: `lib/publicApi.ts`, `lib/holidays.ts`, `lib/weather.ts`, `hooks/useDayExtras.ts`,
@@ -80,13 +87,11 @@ node $pnpm test:e2e   # Playwright smoke; нужен build и Chromium
   `verify` → `deploy` (GitHub Pages) → `smoke-live`; публикация только после зелёных проверок.
   Репозиторий и приложение: https://github.com/shieruchu/planner,
   https://shieruchu.github.io/planner/.
-- **Безопасность:** CSP-meta в production-сборке (в dev не вставляется), `referrer:
-  no-referrer`, `pnpm audit` и gitleaks в CI; mock-вход подписан `Demo sign in` и не является
-  защитой. Аудит и остаточные риски — [SECURITY.md](SECURITY.md).
+- **Безопасность:** CSP-meta в production-сборке (в dev не вставляется, Supabase host добавляется в `connect-src` из env), `referrer: no-referrer`, `pnpm audit` и gitleaks в CI; Supabase RLS, anon key только, service role не используется. Аудит и остаточные риски — [SECURITY.md](SECURITY.md), данные — [PRIVACY.md](PRIVACY.md).
 
 ## 4. Что проверять после доработки
 
-- [ ] `node $pnpm build` — exit 0; размер против базы ≈554 kB JS / 38 kB CSS (gzip ≈178 / 8);
+- [ ] `node $pnpm build` — exit 0; размер против базы ≈571 kB JS / 40 kB CSS (gzip ≈183 / 8.3);
       предупреждение о чанке >500 kB ожидаемо.
 - [ ] `node $pnpm test` — все тесты зелёные; `node $pnpm test:e2e` — smoke зелёный (нужен Chromium).
 - [ ] Dev-сервер открывается, консоль без ошибок и 404.
@@ -99,7 +104,7 @@ node $pnpm test:e2e   # Playwright smoke; нужен build и Chromium
 - [ ] Данные: после F5 всё на месте; ключ и форма `cute-planner:v1` не изменились;
       ранее сохранённые задачи без `time` читаются без миграции; новых ключей `localStorage` нет;
       на чистом профиле первый запуск даёт пустой календарь без демо-задач и `Reset demo`.
-- [ ] Mock-вход: `Demo sign in`, гость/вход/ошибка/F5/выход, `cute-planner:v1` не меняется; см. [PLAN-2026-11-20-auth.md](PLAN-2026-11-20-auth.md) §12.4.
+- [ ] Mock-вход удалён; вместо него Google и демо A/B: вход/ошибка/F5/выход, `cute-planner:v1` не меняется, облачные задачи не в `localStorage`; второй аккаунт не видит первый (см. [SUPABASE.md](SUPABASE.md) §6).
 - [ ] CI на `main` — зелёный, включая `smoke-live`; публичная ссылка открывается инкогнито и проходит сценарий.
 - [ ] Безопасность: `pnpm audit --prod --audit-level=high` без high, gitleaks без утечек, CSP-meta в `dist/index.html` до скриптов, консоль опубликованной версии без CSP-нарушений.
 - [ ] Если менялся интерфейс — скриншоты 390×844 (для сетки ещё 320 px).

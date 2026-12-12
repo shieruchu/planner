@@ -238,6 +238,14 @@ Reverie по ячейке; «сегодня» сохраняет волосян�
 праздника в ячейке сетки месяца: первый чип, 9 px, ellipsis, курсор обычный — праздник
 не задача, его нельзя перетащить или открыть на правку.
 
+**Аккаунт и облако (2026-12-13, v3).** `AuthScreen` повторяет полноэкранный `day-screen`,
+но содержит одну основную кнопку `Continue with Google` (пилюля Terra Rose, монохромная `G`
+в круге — осознанное исключение из запрета многоцветных иконок), под ней текстовая ссылка
+`Use a reviewer demo account`, раскрывающая email/password для синтетических демо-аккаунтов.
+Новых цветов нет. Вошедший футер: бейдж `Cloud`, email (truncate) и `Sign out`; статус
+`Saving…` / `Sync error · Retry` — `caption` в `muted`, без анимации. `Cloud` — контурный
+бейдж, как `Mock` раньше; демо-подпись не выдаёт себя за защиту.
+
 **Нагрузка дня (2026-12-12).** Индикатор — три мини-пипса 4×3 px с шагом 2 px под чипами
 ячейки: заполнено 1/2/3 для light/busy/heavy, у free пипсов нет. Пустой пипс — `line`,
 заполненный — `muted`; это чернильный измеритель, а не пастельный чип, пастель остаётся
@@ -309,6 +317,18 @@ components:
     textColor: "{colors.primary}"
     rounded: "{rounded.full}"
     size: 44px
+  account-badge:
+    backgroundColor: transparent
+    textColor: "{colors.primary}"
+    typography: "{typography.label-caps}"
+    rounded: "{rounded.full}"
+    border: "{colors.line}"
+  google-sign-in:
+    backgroundColor: "{colors.tertiary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.button}"
+    rounded: "{rounded.full}"
+    height: 44px
   chip-deadline:
     backgroundColor: "{colors.chip-blush}"
     textColor: "{colors.chip-blush-ink}"

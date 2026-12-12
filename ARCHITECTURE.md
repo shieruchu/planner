@@ -1,7 +1,7 @@
 # ARCHITECTURE — Planner, как устроено на самом деле
 
-- **Статус:** фактическая реализация v1 и изменений ИДЗ2 (время задач, нагрузка дня, тесты, CI), без планов и пожеланий
-- **Актуально на:** 2026-12-12 (сборка проверена `pnpm build`; публикация — https://shieruchu.github.io/planner/)
+- **Статус:** фактическая реализация v1 и изменений ИДЗ2 (время задач, нагрузка дня, тесты, CI); v3 (Supabase Auth, облако, realtime) — в ветке `feat/google-auth`, в `main` пока не входит
+- **Актуально на:** 2026-12-13 (публикация — https://shieruchu.github.io/planner/)
 - **Спецификация:** [PRD.md](PRD.md) · **Оформление:** [DESIGN.md](DESIGN.md) · **Безопасность:** [SECURITY.md](SECURITY.md)
 - **Предложения на будущее** вынесены в §9, временный mock-вход — в §10; частью v1 не являются
 
@@ -478,3 +478,43 @@ form-action 'none'`), в dev её нет. `index.html` содержит `referre
 **Ссылки:** приложение — https://shieruchu.github.io/planner/, репозиторий —
 https://github.com/shieruchu/planner, запуски — https://github.com/shieruchu/planner/actions.
 Аудит и остаточные риски — [SECURITY.md](SECURITY.md), шаги плана — [PLAN-2026-12-12-idz2.md](PLAN-2026-12-12-idz2.md).
+
+## 13. Облако: Supabase, RLS и realtime (v3, ветка `feat/google-auth`)
+
+**Слои.** `src/lib/supabase.ts` (клиент, env, `appBaseUrl`) → `src/hooks/useAuth.ts`
+(Google OAuth PKCE, демо email/password, сессия) и `src/lib/cloudStore.ts`
+(`load`/`save`/`subscribe`) → `src/hooks/useCloudTasks.ts` (оптимистичные мутации, очередь
+сохранений, realtime reload) → `App` выбирает `guest` (`useTasks`) или `cloud`.
+
+**Схема.** `cute-planner:v1`, `version: 1` и `Task`/`Step` не меняются. Облако хранит один
+JSONB-документ `tasks` на пользователя:
+
+```
+supabase/migrations/001_planner_state.sql
+  planner_state(user_id uuid pk → auth.users, tasks jsonb, updated_at timestamptz)
+  RLS: for all to authenticated using (auth.uid() = user_id) with check (...)
+  trigger updated_at; replica identity full; publication supabase_realtime
+```
+
+**Поток входа.** `signInWithOAuth({ provider: 'google', redirectTo: appBaseUrl(),
+queryParams: { prompt: 'select_account' } })`; возврат на `/planner/` или
+`127.0.0.1:5173/`; Supabase JS обменивает PKCE-код, `onAuthStateChange` ставит сессию;
+OAuth-параметры вычищаются. Демо-вход — `signInWithPassword` для заранее созданных A/B.
+
+**Синхронизация.** Загрузка: `select tasks where user_id = auth.uid()`; нет строки →
+`insert({ user_id, tasks: [] })`. Мутация → состояние сразу, затем очередь `upsert` с
+`onConflict: 'user_id'` (debounce 300 мс). Realtime: канал `planner_state:<uid>` на
+`postgres_changes` с фильтром `user_id`; событие вызывает debounce-reload (150 мс).
+Last-write-wins, документ не мержится; при ошибке сохранения — `Sync error · Retry`.
+
+**Гость/аккаунт.** Гость — `cute-planner:v1`, без сети. Аккаунт — облако; в `localStorage`
+только Supabase-сессия и `planner:imported:<uid>`. Импорт — копия гостевых задач, локальная
+копия остаётся; выход возвращает к гостю.
+
+**Env/CSP.** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (публичный anon key; защита RLS).
+`vite.config.ts` через `loadEnv` добавляет `https://<host>` и `wss://<host>` в `connect-src`.
+Без env приложение guest-only, вход скрыт; CI на `main` требует env, иначе деплой падает.
+
+**Ограничения.** Сессия в `localStorage` (SPA); last-write-wins; Google consent в Testing
+пускает только test users; Supabase free tier засыпает; RLS проверяется вручную/демо A/B
+([SUPABASE.md](SUPABASE.md) §6), сервисный ключ в клиенте отсутствует.

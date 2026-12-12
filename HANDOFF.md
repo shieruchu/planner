@@ -1,128 +1,107 @@
-# Хендофф: Planner — что это, где опубликовано, что дальше
+# Хендофф: Planner — v2 опубликован, v3 (Google + облако) в ветке
 
-- **Дата:** 2026-12-12 (ИДЗ2: публикация, тесты, CI, время задач и нагрузка дня)
-- **Статус:** приложение опубликовано на GitHub Pages, CI зелёный, smoke по публичной ссылке пройден
-- **Приложение:** https://shieruchu.github.io/planner/
+- **Дата:** 2026-12-13
+- **Стабильная сдача:** `main` на `700507a`, тег `idz2`, CI #4 зелёный, приложение https://shieruchu.github.io/planner/
+- **v3:** ветка `feat/google-auth` — Supabase Auth (Google + демо A/B), облачные задачи, импорт, realtime. **В `main` пока не входит.**
 - **Репозиторий:** https://github.com/shieruchu/planner
-- **Запуски CI:** https://github.com/shieruchu/planner/actions
-- **Документация:** [PRD.md](PRD.md) · [DESIGN.md](DESIGN.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [README.md](README.md) · правила в [AGENTS.md](AGENTS.md)
+- **Настройка:** [SUPABASE.md](SUPABASE.md) · **Безопасность:** [SECURITY.md](SECURITY.md) · **Приватность:** [PRIVACY.md](PRIVACY.md)
+- **Планы:** [PLAN-2026-12-13-google-auth.md](PLAN-2026-12-13-google-auth.md) · [PLAN-2026-12-12-idz2.md](PLAN-2026-12-12-idz2.md)
 
-## 1. Что это
+## 1. Что где
 
-Мобильный планер-календарь для тех, кто планирует и мелкие дела, и длинные задачи. Главная идея: длинная задача превращается в шаги, которые автоматически раскладываются по дням, а календарь показывает, что делать сегодня, что просрочено и как идёт каждая задача. С ИДЗ2 у однодневных задач есть необязательное время, а у каждого дня — индикатор нагрузки.
+| | `main` (idz2) | `feat/google-auth` (v3) |
+|---|---|---|
+| Вход | mock удалён в v3; в основной сдаче ещё mock | Google OAuth + демо A/B |
+| Данные | `localStorage`, `cute-planner:v1` | + Supabase `planner_state` (JSONB, RLS) |
+| Синхронизация | нет | облако + realtime |
+| Тесты | 54 Vitest + 4 Playwright | 73 Vitest + 4 guest E2E + 2 auth E2E (skip без демо-кредов) |
+| Сборка | 554.51 kB JS | 571.45 kB JS |
 
-Один вертикальный экран: шапка-обложка → карточка месяца → список выбранного дня (открывается прокруткой). Плюс полноэкранный день и шторка задачи. Данные — только в браузере, без бэкенда. С 2026-11-20 под заголовком дня показывается внешний контекст: государственный праздник России и погода дня в Москве; сам праздник виден и бирюзовым чипом в ячейке сетки (не задача — не таскается и не редактируется). Как устроены слои, данные и запись — [ARCHITECTURE.md](ARCHITECTURE.md).
+## 2. Сценарий (гость)
 
-## 2. Среда и модель
+1. Открыть приложение: текущий месяц, сегодня, список дня; без env в футере `Local planner`.
+2. `+` → `Single day` (дата, необязательное время) или `Multi-day` (шаги, распределение).
+3. Отметить, F5, перетаскивание, `Open day`, правка/удаление — как в ИДЗ2.
+4. Нагрузка: `free / light / busy / heavy`, пипсы и подпись дня.
 
-- **Среда:** Windows, PowerShell. DSH Web GUI — интерфейс агента, не приложение. Исходники: `%USERPROFILE%\Documents\deepseek-harness\default-workspace`.
-- **Node.js v24.21.0 и pnpm 11.28.5** встроены в DSH и не в PATH: `%USERPROFILE%\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe` и `…\pnpm\bin\pnpm.mjs`.
-- **Модель:** агент DeepSeek Harness на deepseek-flash; файловая политика — `workspace-write`. `dev`, `build`, `test`, `test:e2e` и `install` требуют расширенных прав: Vite вызывает `net use` и получает EPERM. В CI и в обычном терминале ограничения нет.
-- **Стек:** React 19.3.1, Vite 8.3.7, TypeScript 5.9.3, Tailwind 4.3.5 + `@tailwindcss/vite`, shadcn/ui, Motion 14.10.1, `@dnd-kit/core` 6.3.1, шрифты `@fontsource`; тесты — Vitest 5, Testing Library, Playwright 1.66.
-- **Данные:** `localStorage`, ключ `cute-planner:v1`, `{ version: 1, tasks: Task[] }`. `Task` — `deadline` (`id`, `title`, `date`, необязательное `time` в `HH:MM`, `done`, `createdAt`) или `long` (`id`, `title`, `start`, `end`, `steps[]`, `createdAt`); `Step` — `id`, `title`, `date`, `done`. Прогресс, просрочка и нагрузка вычисляются. Праздники и погода в схему не входят.
-- **Публикация:** GitHub Pages, HTTPS, источник — GitHub Actions. Адрес приложения содержит подпуть `/planner/`, в сборке `base: './'`. Данные привязаны к origin: `127.0.0.1:5173` и `shieruchu.github.io` — разные наборы.
+## 3. Сценарий v3 (после setup)
 
-## 3. PRD коротко
+1. `Sign in` → `Continue with Google` → возврат на `/planner/`; футер `Cloud` + email.
+2. Создать задачу → она в Supabase; F5 и второе устройство видят её.
+3. Второй таб/устройство получает изменения по realtime.
+4. Выход → гость; облачные задачи не кэшируются.
+5. Гость с задачами → вход: `Bring your local plans?`; копия в аккаунт, локальные остаются.
+6. Проверяющий без Google: `Use a reviewer demo account` с демо A/B (креды в форме сдачи).
 
-- **Для кого:** девушки, которые любят планировать и мелочи, и большие дела; телефон — основное устройство.
-- **Задача:** показать одновременно горизонт месяца и конкретику дня, разложив длинную задачу на шаги по дням.
-- **Функции:** месячная сетка с навигацией и пипсами нагрузки; список дня (Deadlines с временем, Steps, Overdue); дедлайн на день (время необязательно); длинная задача с распределением шагов; отметка и прогресс `n/m`; правка и удаление; просрочка от сегодня; `localStorage` с пустым стартом; перетаскивание; анимации; праздники и погода; mock-вход как демонстрация.
-- **Вне объёма:** бэкенд, реальные аккаунты, синхронизация, уведомления, повторяющиеся задачи, теги, поиск, архив, экспорт, PWA/офлайн, двухколоночный десктоп.
-- **Документы:** [PRD.md](PRD.md), [DESIGN.md](DESIGN.md), [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [README.md](README.md), [SUBMISSION.md](SUBMISSION.md), [REFLECTION.md](REFLECTION.md), [PLAN-2026-12-12-idz2.md](PLAN-2026-12-12-idz2.md).
+## 4. Что готово в ветке
 
-## 4. Работающий сценарий
+- `src/lib/supabase.ts` (клиент, env, appBaseUrl, PKCE).
+- `src/lib/cloudStore.ts` (load/save/subscribe, `parseTaskList`).
+- `src/hooks/useAuth.ts`, `src/hooks/useCloudTasks.ts`.
+- `src/lib/taskOps.ts`; `useTasks` переведён на общие операции.
+- `AuthScreen` (Google + демо-форма), `ImportDialog`, `App` (active API, футер, ошибка загрузки, sync).
+- `supabase/migrations/001_planner_state.sql` (RLS, trigger, realtime).
+- CI env из Variables/Secrets, guard на `main`; CSP host из env.
+- Тесты: 73 Vitest, 4 guest E2E; auth E2E `skip` без `.env.test.local`.
+- Документы: README, SUPABASE, SECURITY, PRIVACY, PLAN, AGENTS, PRD/ARCHITECTURE/DESIGN (v3 в работе).
 
-1. Открыть приложение → текущий месяц, выбран сегодняшний день, внизу заголовок дня с уровнем нагрузки.
-2. Прокрутить → под заголовком праздник (если есть) и погода, дальше Overdue, Deadlines, Steps с прогрессом.
-3. Тапнуть другой день → день выделяется, страница прокручивается к списку.
-4. `+` в шапке → шторка: `Single day` (название, дата, необязательное `Time (optional)`; `All day` снимает время) или `Multi-day` (дедлайн = выбранный день, старт = сегодня, шаги по строке) с превью распределения → Save; выбранным остаётся день дедлайна.
-5. В **Deadlines** сначала задачи на весь день, затем по времени (`09:00` слева от чекбокса). Отметить → зачёркивание, прогресс `1/5`, сохранение.
-6. Долгое нажатие на чипе/полосе (мышь — сразу) → перетащить: дедлайн меняет дату (время сохраняется), шаг прижимается к диапазону, полоса сдвигает задачу с шагами.
-7. `Open day` → полноэкранный день со временем и уровнем нагрузки.
-8. ✎ / ✕ → правка/удаление через `AlertDialog`. Внизу `Demo sign in` (mock: `anna@example.com` / `littleplans`, не защита); после входа — `Mock` + email + `Sign out`.
-9. Нагрузка: `free` 0, `light` 1–2, `busy` 3–5, `heavy` 6+ пунктов дня (дедлайны + шаги; полосы, праздник и Overdue не считаются). В ячейке — три пипса, в подписи — `Today · Busy day · 4 items · 2 timed`.
-
-## 5. Локальный запуск и тесты
+## 5. Локальные команды
 
 ```powershell
 $deps = '%USERPROFILE%\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies'
 $env:PATH = "$deps\node\bin;$env:PATH"
 $pnpm = "$deps\pnpm\bin\pnpm.mjs"
 
-node $pnpm install
-node $pnpm dev --host 127.0.0.1   # http://127.0.0.1:5173/
+node $pnpm test
 node $pnpm build
-node $pnpm test                   # Vitest: 54 теста
-node $pnpm test:e2e               # Playwright: 4 smoke-теста, после build
+node $pnpm test:e2e
 ```
 
-Внутри DSH все команды выше требуют расширенных прав (EPERM на `net use`). Снаружи DSH — без них. Если `127.0.0.1:5173` не отвечает, dev-сервер не запущен или поднят без `--host 127.0.0.1`.
+`.env.local` + `.env.test.local` (не коммитить) — см. [SUPABASE.md](SUPABASE.md) §4. После env перезапустить dev.
 
-## 6. CI/CD и публикация
+## 6. Что проверено и что нет
 
-`.github/workflows/ci.yml`, Node 24, pnpm 11.28.5, `--frozen-lockfile`:
+Проверено локально 2026-12-13:
+- demo A/B входят через Supabase (`signInWithPassword`), строки `planner_state` создаются;
+- RLS: A/B видят только свои строки, вставка чужого `user_id` → `403 42501`;
+- Playwright: guest 4/4 + demo auth 2/2 (persistence после F5, изоляция B от A, realtime второй таб);
+- cloud build с env, CSP с `https://<host>`/`wss://<host>`, 783.08 kB JS;
+- `pnpm test` 73/73;
+- импорт гостевых задач через UI: диалог → копия → F5 → локальная копия после выхода; B сброшен;
+- Google provider включён (`external.google: true`), authorize → `accounts.google.com`.
 
-1. **verify** — `pnpm audit --prod --audit-level=high`; gitleaks 8.30.1 (бинарник с проверкой sha256, полная история); `pnpm test`; `pnpm build`; Chromium; `pnpm test:e2e` против `vite preview`.
-2. **deploy** (только `main`, после `verify`) — сборка, `configure-pages`, `upload-pages-artifact`, `deploy-pages`; окружение `github-pages`, ветка `main`.
-3. **smoke-live** — ждёт Pages и запускает `pnpm test:e2e` с `E2E_BASE_URL` опубликованного URL; артефакты со скриншотами.
+Не проверено:
+- Полный Google-логин в браузере (владелец, 2FA).
+- Live-деплой и Actions vars/secrets; CI auth-тесты до PR.
+- Ошибки сети/сессии на живом URL; CSP-консоль после merge.
 
-Итоговый зелёный запуск: https://github.com/shieruchu/planner/actions/runs/49007654222 (verify + deploy + smoke-live). Первый запуск падал на `gitleaks/gitleaks-action@v2` (Node 20 снят); исправлено прямым запуском бинарника в коммите `ci: run gitleaks directly and fix workflow inputs`.
+## 7. Ограничения v3
 
-## 7. Что работает и проверено
+- Last-write-wins: одновременные правки на двух устройствах не мержатся.
+- Google consent в Testing пускает только test users; публичный вход может требовать проверки Google.
+- Supabase free tier засыпает при простое.
+- Токен сессии в `localStorage`; CSP снижает, но не убирает XSS-риск.
+- Демо A/B — общий пароль, только синтетические данные.
+- Нет UI удаления аккаунта (через Supabase dashboard/issue); экспорт JSON — следующий шаг.
 
-- Тесты: 54 Vitest (даты и `isValidTime`, распределение шагов, прогресс, Overdue, `buildDayIndex`, `sortDeadlines`, `dayLoad`, `parseTasks`, старый демо-набор, парсеры праздников/прогноза, `App` smoke с временем, «All day», длинной задачей, битым хранилищем и XSS) + 4 Playwright (главный сценарий и F5, ошибка пустой формы, длинная задача, нагрузка до heavy и 320 px). Всё зелёное локально и в CI.
-- `pnpm build` — exit 0; CSP-meta в `dist/index.html` до `<script>`/`<link>`; относительные `assets/` работают и в preview, и на Pages.
-- Публикация: https://shieruchu.github.io/planner/ открывается по HTTPS; `smoke-live` зелёный. Дополнительно live smoke запускался локально (`E2E_BASE_URL=https://shieruchu.github.io/planner/ pnpm test:e2e`) — 4/4 зелёные.
-- Данные: после F5 набор и отметки на месте; ключ `cute-planner:v1` и `version: 1` не менялись; старые задачи без `time` читаются; новых ключей нет.
-- Время: `09:00` в строке, сортировка «весь день → 09:00 → 18:00», перенос сохраняет время, `All day` удаляет свойство.
-- Нагрузка: пипсы 1/2/3 и подписи `Light/Busy/Heavy day · N items`; выполненные входят в плановое число; полосы/праздник/Overdue не входят; 320 px без переполнения.
-- Внешние данные и mock-вход не сломались: праздник 4 ноября, погода, вход/выход, блокировка API скрывает строку.
-- Аудит: `pnpm audit` без high, gitleaks без утечек, CSP и `referrer: no-referrer` в production, `Demo sign in` вместо «настоящего» входа, [SECURITY.md](SECURITY.md).
-- Документация сверена с кодом 2026-12-12.
+## 8. Следующий шаг
 
-## 8. Ограничения
+1. Владелец создаёт Supabase/Google, выполняет SQL, добавляет `.env.local`, демо A/B, Actions vars/secrets.
+2. Я перезапускаю dev, проверяю demo A/B, RLS, import, realtime, Google (вручную владельцем).
+3. Обновляю HANDOFF/SUBMISSION/PRD под live, коммичу ветку; владелец пушит.
+4. CI зелёный → merge в `main` → deploy + smoke-live → живая проверка.
+5. Если не зелёное до 16:00 — **не мержим**, сдаём `idz2` (тег уже есть).
 
-- Один пользователь, один браузер, один origin; реальных аккаунтов, сервера и синхронизации нет. Mock-вход не защита и не разделяет задачи.
-- Запись целым массивом после каждого изменения; нет очереди, ретраев и откатов. Одна битая задача → пустой набор и перезапись хранилища.
-- Выбор месяца/дня и открытые экраны после F5 не сохраняются — приложение открывается на сегодня.
-- Цвет задачи считается из названия: переименование меняет цвет полосы и шагов.
-- В ячейке видно до 2 чипов задач и `+N`; полосы рисуются все; праздник добавляет строку высоты.
-- Клавиатурного drag нет; карточка секции при удалении последней задачи исчезает без анимации.
-- Время — только подпись: нет длительности, часового пояса, напоминаний и проверки пересечений; просрочка считается по дате.
-- Нагрузка — число пунктов, не часы: точной длительности задачи нет, «занятые часы» не вычисляются.
-- «Сегодня» фиксируется при открытии шторки; повторное переключение на `Multi-day` снова подставляет дефолты.
-- Праздники и погода требуют интернета; только РФ и Москва/16 дней; кеш не переживает F5.
-- Бандл одним чанком (~560 kB JS), шрифты всеми подмножествами.
-- GitHub Pages не отдаёт HTTP-заголовки: `frame-ancestors`/HSTS не задать, CSP только meta.
-- Данные `localStorage` не шифруются и видны в DevTools; общего «очистить всё» нет.
+## 9. Запрос для новой сессии
 
-## 9. Что не проверено
-
-- Долгое нажатие и перетаскивание пальцем на реальном телефоне.
-- iOS Safari: `touch-action: pan-y`, клавиатура в шторке, safe-area, 16 px в полях, `input[type=time]`.
-- `prefers-reduced-motion` на устройстве.
-- Читаемость и контраст 9 px чипов и 3 px пипсов на реальном экране.
-- Внешние API при плохой сети и на лимитах (проверены успешный ответ и полная блокировка).
-- Поведение Lighthouse/доступность целиком (частично покрыто ручными проверками 44 px и 320 px).
-
-## 10. Следующий шаг
-
-1. **Проверка в приватном окне** по [SUBMISSION.md](SUBMISSION.md): публичный URL, создание задачи с временем, F5, длинная задача, нагрузка, 390/320.
-2. **Peer review** двух назначенных работ до 18.12: изучить, отметить удачные отличия, дать 2–3 рекомендации, проверить их ссылки.
-3. **Сдача в форму:** ссылка на приложение, на репозиторий, на зелёный `smoke-live` запуск, комментарий «что изменили после ИДЗ1 и как проверили», абзац «сверх основного».
-4. Ручные проверки на живом телефоне (долгое нажатие, iOS, reduced motion).
-5. Дальше по желанию: реальный вход/сервер (требует пересмотра PRD §5), код-сплит и подмножества шрифтов, `frame-ancestors` при переезде на хостинг с заголовками.
-
-## 11. Запрос для новой сессии
-
-> Прочитай PRD.md, DESIGN.md, ARCHITECTURE.md, SECURITY.md и HANDOFF.md. Продолжаем проект Planner — мобильный планер-календарь (Vite + React 19 + TS, shadcn/ui, Tailwind 4, Motion, dnd-kit). Приложение опубликовано на https://shieruchu.github.io/planner/, код — https://github.com/shieruchu/planner, CI — GitHub Actions (verify → deploy → smoke-live). Локально: http://127.0.0.1:5173/, исходники: `%USERPROFILE%\Documents\deepseek-harness\default-workspace`.
+> Прочитай PRD.md, ARCHITECTURE.md, SECURITY.md, SUPABASE.md и HANDOFF.md. Planner — мобильный планер (Vite + React 19 + TS, shadcn/ui, Tailwind 4, Motion, dnd-kit). Стабильная версия: https://shieruchu.github.io/planner/ (`main`, тег `idz2`); v3 с Google-входом и Supabase — в ветке `feat/google-auth`. Локально: http://127.0.0.1:5173/, исходники: `%USERPROFILE%\Documents\deepseek-harness\default-workspace`.
 >
 > Задача: [вставь задачу].
 >
-> Что работает: месячная сетка с чипами, полосами и пипсами нагрузки; список дня (Overdue / Deadlines с временем / Steps); полноэкранный день; создание дедлайна с необязательным временем и длинной задачи с распределением шагов; отметки и прогресс; правка/удаление; перетаскивание; `localStorage` `cute-planner:v1` (время — необязательное `time`); анимации; mock-вход `Demo sign in`; праздники РФ и погода Москвы; 54 теста Vitest и 4 Playwright smoke в CI.
+> v3: Supabase Auth (Google + демо A/B), `planner_state` JSONB с RLS, realtime, импорт гостевых задач; guest-first; 73 Vitest, guest E2E 4/4, auth E2E skip без `E2E_DEMO_*`. Настройка — SUPABASE.md.
 >
-> Ограничения: данные только в localStorage одного браузера, один пользователь; mock-вход не защита; нет длительности/напоминаний и пересечений времени; нагрузка — число пунктов; GitHub Pages без HTTP-заголовков (CSP только meta); бандл одним чанком; ручные проверки на телефоне ещё не сделаны.
+> Ограничения: Google consent может быть Testing; last-write-wins; free tier Supabase засыпает; токен в localStorage; demo A/B только для проверки; v3 не мержится без live-проверки.
 >
-> Правила: не менять ключ/версию `cute-planner:v1` и тексты без согласования; `time` не удалять; 44 px зоны тапа, 16 px поля, `min-width: 0` у ячеек/чипов; токены только из DESIGN.md; после правок — `pnpm test`, `pnpm build`, `pnpm test:e2e`, скриншоты 390 и 320; публикация только через зелёный CI. В DSH команды требуют расширенных прав (EPERM на `net use`).
+> Правила: `cute-planner:v1` не менять; RLS не отключать; service role не в клиент; 44 px/16 px/`min-width:0`; CSP host из env; после правок — test/build/e2e и скриншоты 390/320; в DSH команды требуют расширенных прав (EPERM на net use).
 >
-> Сначала коротко подтверди, что прочитал документы и понял ограничения, затем предложи план правки.
+> Сначала подтверди, что прочитал документы и понял ограничения, затем предложи план.

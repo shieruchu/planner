@@ -1,14 +1,17 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { AuthScreen } from './components/AuthScreen';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { DayPanel } from './components/DayPanel';
 import { DayScreen } from './components/DayScreen';
 import { Header } from './components/Header';
+import { ImportDialog } from './components/ImportDialog';
 import { MonthGrid } from './components/MonthGrid';
 import { TaskModal } from './components/TaskModal';
 import type { TaskDraft } from './components/TaskModal';
-import { useMockAuth } from './hooks/useMockAuth';
+import { useAuth } from './hooks/useAuth';
+import { useCloudTasks } from './hooks/useCloudTasks';
 import { useDayExtras } from './hooks/useDayExtras';
 import { useMonthHolidays } from './hooks/useMonthHolidays';
 import { useTasks } from './hooks/useTasks';
@@ -31,7 +34,14 @@ interface ConfirmState {
   action(): void;
 }
 
+const importedKey = (userId: string) => `planner:imported:${userId}`;
+
 export default function App() {
+  const guest = useTasks();
+  const auth = useAuth();
+  const cloud = useCloudTasks(auth.user?.id ?? null);
+  const active = auth.user ? cloud : guest;
+
   const {
     tasks,
     addDeadline,
@@ -44,8 +54,7 @@ export default function App() {
     moveDeadline,
     moveStep,
     shiftLong,
-  } = useTasks();
-  const { user: mockUser, signIn: mockSignIn, signOut: mockSignOut } = useMockAuth();
+  } = active;
 
   const today = todayIso();
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(today));
@@ -55,6 +64,9 @@ export default function App() {
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
 
@@ -71,6 +83,27 @@ export default function App() {
   // Просрочка — от сегодняшнего дня (PRD §7), а не от выбранного: иначе шаги только что
   // созданной длинной задачи подписаны OVERDUE на дне её дедлайна.
   const overdue = useMemo(() => collectOverdue(tasks, today), [tasks, today]);
+
+  useEffect(() => {
+    if (auth.user) setAuthOpen(false);
+  }, [auth.user]);
+
+  useEffect(() => {
+    setImportOpen(false);
+    setImportError(null);
+  }, [auth.user?.id]);
+
+  useEffect(() => {
+    if (!auth.user || cloud.status !== 'ready') return;
+    if (cloud.tasks.length > 0 || guest.tasks.length === 0) return;
+    let imported = false;
+    try {
+      imported = Boolean(window.localStorage.getItem(importedKey(auth.user.id)));
+    } catch {
+      imported = true;
+    }
+    if (!imported) setImportOpen(true);
+  }, [auth.user, cloud.status, cloud.tasks.length, guest.tasks.length]);
 
   const revealPanel = useCallback(() => {
     requestAnimationFrame(() => {
@@ -97,6 +130,35 @@ export default function App() {
     setSelectedDay(today);
     revealPanel();
   };
+
+  const markImported = useCallback((userId: string) => {
+    try {
+      window.localStorage.setItem(importedKey(userId), '1');
+    } catch {
+      // Ignore storage failures: the dialog simply stays hidden for this session.
+    }
+  }, []);
+
+  const handleBringTasks = useCallback(async () => {
+    if (!auth.user) return;
+    setImportBusy(true);
+    setImportError(null);
+    try {
+      await cloud.importTasks(guest.tasks);
+      markImported(auth.user.id);
+      setImportOpen(false);
+    } catch {
+      setImportError('Couldn’t copy your plans. Your local tasks are safe. Try again.');
+    } finally {
+      setImportBusy(false);
+    }
+  }, [auth.user, cloud, guest.tasks, markImported]);
+
+  const handleStartFresh = useCallback(() => {
+    if (auth.user) markImported(auth.user.id);
+    setImportOpen(false);
+    setImportError(null);
+  }, [auth.user, markImported]);
 
   const handleSubmit = (draft: TaskDraft) => {
     const editing = editor?.task ?? null;
@@ -144,17 +206,28 @@ export default function App() {
     });
   }, []);
 
-  const handleSignOut = useCallback(() => {
-    mockSignOut();
+  const handleSignOut = useCallback(async () => {
     setSignOutOpen(false);
+    try {
+      await auth.signOut();
+    } catch {
+      // useAuth keeps the session and exposes a readable error in the footer screen.
+    }
     requestAnimationFrame(() => {
       footerRef.current?.querySelector<HTMLElement>('button')?.focus();
     });
-  }, [mockSignOut]);
+  }, [auth]);
+
+  const syncNotice =
+    cloud.syncState === 'saving'
+      ? 'Saving…'
+      : cloud.status === 'ready' && !cloud.live
+        ? 'Live updates paused'
+        : null;
 
   return (
     <>
-      <div className="app" inert={authOpen ? true : undefined}>
+      <div className="app" inert={authOpen || importOpen ? true : undefined}>
         <Header onAdd={() => setEditor({ task: null })} />
 
         <MonthGrid
@@ -174,6 +247,34 @@ export default function App() {
           onShiftLong={shiftLong}
         />
 
+        {auth.user && cloud.status === 'error' && (
+          <Card className="gap-2 rounded-[24px] border-border bg-card px-4 py-3 shadow-none">
+            <p className="text-sm font-semibold">We couldn’t load your plans.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Check your connection and try again. Your local guest plans are still on this
+              device.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={cloud.reload}
+                className="h-11 rounded-full border-border bg-card px-4 text-sm font-semibold shadow-none"
+              >
+                Retry
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setSignOutOpen(true)}
+                className="h-11 rounded-full px-3 text-sm font-semibold text-muted-foreground shadow-none"
+              >
+                Sign out
+              </Button>
+            </div>
+          </Card>
+        )}
+
         <DayPanel
           panelRef={panelRef}
           day={selectedDay}
@@ -190,14 +291,16 @@ export default function App() {
         />
 
         <footer className="app-footer" ref={footerRef}>
-          {mockUser ? (
+          {auth.status === 'loading' ? (
+            <span className="text-xs text-muted-foreground">Connecting…</span>
+          ) : auth.user ? (
             <>
               <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="rounded-full border border-border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em]">
-                  Mock
+                  Cloud
                 </span>
-                <span className="min-w-0 max-w-[190px] truncate" title={mockUser.email}>
-                  {mockUser.email}
+                <span className="min-w-0 max-w-[190px] truncate" title={auth.user.email}>
+                  {auth.user.email}
                 </span>
               </span>
               <Button
@@ -208,13 +311,36 @@ export default function App() {
               >
                 Sign out
               </Button>
+              {syncNotice && (
+                <span className="text-[11px] text-muted-foreground" aria-live="polite">
+                  {syncNotice}
+                </span>
+              )}
+              {cloud.syncState === 'error' && (
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={cloud.retrySave}
+                  className="h-11 text-xs text-destructive"
+                >
+                  Sync error · Retry
+                </Button>
+              )}
             </>
-          ) : (
+          ) : auth.configured ? (
             <Button type="button" variant="link" onClick={openAuth} className="h-11 text-xs">
-              Demo sign in
+              Sign in
             </Button>
+          ) : (
+            <span className="text-xs text-muted-foreground">Local planner</span>
           )}
         </footer>
+
+        {auth.status === 'guest' && auth.error && !authOpen && (
+          <p className="px-1 text-center text-[11px] text-destructive" role="status">
+            {auth.error}
+          </p>
+        )}
 
         {showDay && (
           <DayScreen
@@ -260,16 +386,35 @@ export default function App() {
         <ConfirmDialog
           open={signOutOpen}
           title="Sign out?"
-          description="Sign out of the mock account? Your tasks stay on this device."
+          description="Sign out of your account? Your plans stay in the cloud; this device returns to its local guest plans."
           confirmLabel="Sign out"
           onOpenChange={(open) => {
             if (!open) setSignOutOpen(false);
           }}
-          onConfirm={handleSignOut}
+          onConfirm={() => {
+            void handleSignOut();
+          }}
+        />
+
+        <ImportDialog
+          open={importOpen}
+          count={guest.tasks.length}
+          busy={importBusy}
+          error={importError}
+          onBring={() => void handleBringTasks()}
+          onStartFresh={handleStartFresh}
         />
       </div>
 
-      {authOpen && <AuthScreen onClose={closeAuth} onSignIn={mockSignIn} />}
+      {authOpen && (
+        <AuthScreen
+          configured={auth.configured}
+          error={auth.error}
+          onClose={closeAuth}
+          onGoogle={() => void auth.signInWithGoogle()}
+          onEmail={auth.signInWithEmail}
+        />
+      )}
     </>
   );
 }

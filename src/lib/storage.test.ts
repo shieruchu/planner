@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeadlineTask, LongTask, Task } from '../types';
 import { isValidIso } from './dates';
-import { STORAGE_KEY, loadTasks, parseTasks, saveTasks } from './storage';
+import { STORAGE_KEY, loadTasks, parseTaskList, parseTasks, saveTasks } from './storage';
 
 const CREATED = '2026-11-20T07:14:05.512Z';
 
@@ -64,6 +64,20 @@ describe('parseTasks', () => {
 
   it('rejects a long task whose range is inverted', () => {
     expect(parseTasks(wrap([longTask({ start: '2026-11-19', end: '2026-11-10' })]))).toBeNull();
+  });
+});
+
+describe('parseTaskList', () => {
+  it('validates a bare task array used by the cloud document', () => {
+    expect(parseTaskList([])).toEqual([]);
+    expect(parseTaskList([deadline(), longTask()])).toHaveLength(2);
+    expect(parseTaskList([deadline({ time: '09:30' })])).toHaveLength(1);
+  });
+
+  it('rejects non-arrays and invalid tasks', () => {
+    expect(parseTaskList(null)).toBeNull();
+    expect(parseTaskList('[]')).toBeNull();
+    expect(parseTaskList([{ kind: 'deadline' }])).toBeNull();
   });
 });
 
