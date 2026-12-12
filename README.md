@@ -179,5 +179,6 @@ supabase/migrations/     SQL для planner_state, RLS, realtime
 - `pnpm test:e2e` — 4 guest-теста + 2 demo auth (A/B, persistence, realtime) зелёные при `.env.test.local`; без демо-секретов auth-тесты `skip`.
 - `pnpm build` — exit 0; guest 571.45 kB JS, cloud build 783.08 kB JS / 39.77 kB CSS; CSP с Supabase host.
 - Демо A/B и RLS проверены через Supabase REST: чужой `user_id` → 403; local E2E 6/6.
+- Импорт гостевых задач проверен вручную; Google provider включён, redirect на `accounts.google.com` работает, сам вход подтверждает владелец.
 - Гостевой сценарий и 320/390 не сломаны; вход без env скрыт (`Local planner`).
-- Google provider пока не включён (`external.google: false`); нужен Google Cloud OAuth client. Live-деплой и Actions vars — после настройки; до этого v3 не мержится в `main`.
+- Live-деплой и Actions vars — после PR/merge; до этого v3 не мержится в `main`.

@@ -66,11 +66,12 @@ node $pnpm test:e2e
 - RLS: A/B видят только свои строки, вставка чужого `user_id` → `403 42501`;
 - Playwright: guest 4/4 + demo auth 2/2 (persistence после F5, изоляция B от A, realtime второй таб);
 - cloud build с env, CSP с `https://<host>`/`wss://<host>`, 783.08 kB JS;
-- `pnpm test` 73/73.
+- `pnpm test` 73/73;
+- импорт гостевых задач через UI: диалог → копия → F5 → локальная копия после выхода; B сброшен;
+- Google provider включён (`external.google: true`), authorize → `accounts.google.com`.
 
 Не проверено:
-- Google-вход (provider пока `external.google: false`; нужен Google Cloud OAuth).
-- Импорт гостевых задач через UI (диалог) — вручную.
+- Полный Google-логин в браузере (владелец, 2FA).
 - Live-деплой и Actions vars/secrets; CI auth-тесты до PR.
 - Ошибки сети/сессии на живом URL; CSP-консоль после merge.
 

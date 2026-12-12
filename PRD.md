@@ -491,5 +491,6 @@ interface Step {
 - [x] CSP с Supabase host из env; `.env.example`; CI Variables/Secrets и guard на `main`.
 - [x] Тесты: 73 Vitest (включая taskOps, cloudStore, AuthScreen), guest E2E 4/4; auth E2E: demo A/B, persistence, second-account isolation и realtime — 6/6 локально (2026-12-13).
 - [x] RLS проверен через Supabase REST: demo A/B видят только свои строки; попытка вставить чужой `user_id` → 403 `42501`.
-- [ ] Google provider пока `external.google: false` — нужен Google Cloud OAuth client и включение провайдера; до этого работает demo email.
-- [ ] Live-деплой и GitHub Actions vars — после настройки владельцем; до этого сдача остаётся `idz2`.
+- [x] Google provider включён (`external.google: true`), OAuth-redirect ведёт на `accounts.google.com` с Supabase callback; сам вход подтверждает владелец в браузере.
+- [x] Импорт гостевых задач проверен вручную: диалог → копия в B → F5 → локальная копия после выхода; B сброшен.
+- [ ] Live-деплой и GitHub Actions vars — после PR/merge; до этого сдача остаётся `idz2`.
