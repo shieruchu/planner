@@ -59,7 +59,7 @@ pnpm build       # CSP-meta; Supabase host в connect-src при env
 - gitleaks в CI сканирует всю историю; локально — бинарником 8.30.1.
 - В приватном окне открыть https://shieruchu.github.io/planner/: guest-сценарий, вход демо A/B, второй аккаунт не видит задачи первого, F5, выход.
 - В DevTools → Application → Local Storage: `cute-planner:v1` (guest), `sb-<ref>-auth-token` (после входа), `planner:imported:<uid>` (после импорта). Аккаунтные задачи в `localStorage` **не** дублируются.
-- В Supabase SQL Editor под аккаунтом A: `select user_id, tasks from planner_state` возвращает только A; попытка вставить `user_id` B отклоняется RLS.
+- В Supabase REST под аккаунтом A: `select user_id, tasks from planner_state` возвращает только A; попытка вставить `user_id` B отклоняется RLS (`403`, `42501`). Проверено 2026-12-13 на demo A/B.
 - В консоли опубликованной страницы нет CSP-нарушений при входе и realtime.
 
 ## 5. Что не считается защитой

@@ -69,12 +69,12 @@ App
 | Проверка | Статус |
 |---|---|
 | `pnpm test` — 73 теста | зелёные |
-| `pnpm build` — 571.45 kB JS / 39.77 kB CSS | exit 0 |
-| `pnpm test:e2e` — guest 4/4 | зелёные; auth 2 skip без секретов |
-| Реальный Google-вход | ждёт Supabase/Google setup |
-| Demo A/B, RLS, import, realtime | ждёт setup |
-| Live CI + smoke | после merge и env |
-| CSP с Supabase host | после env в build |
+| `pnpm build` — 783.08 kB JS (cloud build) / 39.77 kB CSS | exit 0; CSP с Supabase host |
+| `pnpm test:e2e` — guest 4/4 + demo auth 2/2 | зелёные локально (persistence, A/B isolation, realtime) |
+| RLS через REST | A и B видят только свои строки; чужой `user_id` → 403 |
+| Реальный Google-вход | ждёт Google Cloud OAuth (провайдер пока `false`) |
+| Импорт гостевых задач | проверить вручную после Google/демо |
+| Live CI + smoke | после PR/merge и Actions vars |
 
 ## 6. Порядок
 

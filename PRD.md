@@ -489,6 +489,7 @@ interface Step {
 - [x] Гостевой режим `cute-planner:v1` без изменений; импорт гостевых задач копией.
 - [x] Realtime-обновление вкладок, sync-статус, Retry при ошибке загрузки/сохранения.
 - [x] CSP с Supabase host из env; `.env.example`; CI Variables/Secrets и guard на `main`.
-- [x] Тесты: 73 Vitest (включая taskOps, cloudStore, AuthScreen), guest E2E 4/4; auth E2E добавлены, skip без демо-секретов.
-- [ ] Реальные Supabase/Google env, demo A/B, RLS, import, realtime, live-деплой — после настройки владельцем.
-- [ ] Docs/SUBMISSION обновляются после live-проверки; до этого сдача остаётся `idz2`.
+- [x] Тесты: 73 Vitest (включая taskOps, cloudStore, AuthScreen), guest E2E 4/4; auth E2E: demo A/B, persistence, second-account isolation и realtime — 6/6 локально (2026-12-13).
+- [x] RLS проверен через Supabase REST: demo A/B видят только свои строки; попытка вставить чужой `user_id` → 403 `42501`.
+- [ ] Google provider пока `external.google: false` — нужен Google Cloud OAuth client и включение провайдера; до этого работает demo email.
+- [ ] Live-деплой и GitHub Actions vars — после настройки владельцем; до этого сдача остаётся `idz2`.

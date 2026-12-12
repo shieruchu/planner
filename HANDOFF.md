@@ -59,12 +59,20 @@ node $pnpm test:e2e
 
 `.env.local` + `.env.test.local` (не коммитить) — см. [SUPABASE.md](SUPABASE.md) §4. После env перезапустить dev.
 
-## 6. Что не проверено
+## 6. Что проверено и что нет
 
-- Реальный Google-вход (нужны Supabase/Google setup и 2FA владельца).
-- RLS A/B, импорт, realtime, ошибки сети/сессии — после появления env и демо-аккаунтов.
-- CSP с Supabase host — после cloud-сборки.
-- Live-деплой v3 — только после merge и зелёного CI.
+Проверено локально 2026-12-13:
+- demo A/B входят через Supabase (`signInWithPassword`), строки `planner_state` создаются;
+- RLS: A/B видят только свои строки, вставка чужого `user_id` → `403 42501`;
+- Playwright: guest 4/4 + demo auth 2/2 (persistence после F5, изоляция B от A, realtime второй таб);
+- cloud build с env, CSP с `https://<host>`/`wss://<host>`, 783.08 kB JS;
+- `pnpm test` 73/73.
+
+Не проверено:
+- Google-вход (provider пока `external.google: false`; нужен Google Cloud OAuth).
+- Импорт гостевых задач через UI (диалог) — вручную.
+- Live-деплой и Actions vars/secrets; CI auth-тесты до PR.
+- Ошибки сети/сессии на живом URL; CSP-консоль после merge.
 
 ## 7. Ограничения v3
 
