@@ -17,7 +17,7 @@ test.describe('Planner smoke', () => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.getByText('The Planner Book')).toBeVisible();
     await expect(page.getByText('Nothing for this day.')).toBeVisible();
 
@@ -55,7 +55,7 @@ test.describe('Planner smoke', () => {
   });
 
   test('error case: an empty title blocks saving', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
     await page.getByRole('button', { name: 'Add task' }).click();
     await page.getByRole('button', { name: 'Save' }).click();
 
@@ -68,7 +68,7 @@ test.describe('Planner smoke', () => {
   });
 
   test('multi-day task gets steps and a progress counter', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
     await page.getByRole('button', { name: 'Add task' }).click();
     await title(page).fill('Birthday prep');
     await page.getByRole('radio', { name: 'Multi-day' }).click();
