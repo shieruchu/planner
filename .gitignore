@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+.pnpm-store
+.review
+coverage
+playwright-report
+test-results
+planner-idz-*.zip
+*.local
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
