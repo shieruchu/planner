@@ -491,6 +491,6 @@ interface Step {
 - [x] CSP с Supabase host из env; `.env.example`; CI Variables/Secrets и guard на `main`.
 - [x] Тесты: 73 Vitest (включая taskOps, cloudStore, AuthScreen), guest E2E 4/4; auth E2E: demo A/B, persistence, second-account isolation и realtime — 6/6 локально (2026-12-13).
 - [x] RLS проверен через Supabase REST: demo A/B видят только свои строки; попытка вставить чужой `user_id` → 403 `42501`.
-- [x] Google provider включён (`external.google: true`), OAuth-redirect ведёт на `accounts.google.com` с Supabase callback; сам вход подтверждает владелец в браузере.
+- [x] Google provider включён (`external.google: true`), OAuth-redirect ведёт на `accounts.google.com`; Google-вход подтверждён локально и на live после настройки URL Configuration.
 - [x] Импорт гостевых задач проверен вручную: диалог → копия в B → F5 → локальная копия после выхода; B сброшен.
 - [x] PR #1 смержен, CI run 49039327602 (verify → deploy → smoke-live) зелёный; live 6/6 Playwright, demo A/B, RLS, realtime, CSP. Google-вход локально подтверждён владельцем.

@@ -180,6 +180,6 @@ supabase/migrations/     SQL для planner_state, RLS, realtime
 - `pnpm build` — exit 0; guest 571.45 kB JS, cloud build 783.08 kB JS / 39.77 kB CSS; CSP с Supabase host.
 - **Live v3:** https://shieruchu.github.io/planner/ — guest + demo A/B + persistence + realtime, 6/6 Playwright локально и в CI.
 - Демо A/B и RLS проверены через Supabase REST: чужой `user_id` → 403; local и live E2E 6/6.
-- Импорт гостевых задач проверен вручную; Google provider включён, redirect на `accounts.google.com` работает, локальный Google-вход подтверждён владельцем.
+- Импорт гостевых задач проверен вручную; Google-вход подтверждён локально и на live (после настройки Supabase URL Configuration).
 - Гостевой сценарий и 320/390 не сломаны; вход без env скрыт (`Local planner`).
 - Merge PR #1, deploy и `smoke-live` — зелёные: https://github.com/shieruchu/planner/actions/runs/49039327602

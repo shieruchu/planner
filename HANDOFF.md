@@ -68,11 +68,10 @@ node $pnpm test:e2e
 - cloud build с env, CSP с `https://<host>`/`wss://<host>`, 783.08 kB JS;
 - `pnpm test` 73/73;
 - импорт гостевых задач через UI: диалог → копия → F5 → локальная копия после выхода; B сброшен;
-- Google provider включён (`external.google: true`), authorize → `accounts.google.com`; локальный Google-вход подтверждён владельцем.
-- Live: PR #1 смержен; CI run 49039327602 `verify → deploy → smoke-live` зелёный; live E2E 6/6 (guest + demo A/B + realtime).
+- Google provider включён (`external.google: true`), Google-вход подтверждён локально и на live после настройки URL Configuration.
+- Live: PR #1 смержен; CI run 49039327602 `verify → deploy → smoke-live` зелёный; live E2E 6/6 (guest + demo A/B + realtime); Google live подтверждён владельцем.
 
 Не проверено:
-- Google-вход на живом URL (локально работает; live-редирект подтвердит владелец).
 - Ошибки сети/сессии на живом URL; CSP-консоль после merge (CSP host в HTML проверен).
 - Импорт гостевых задач на живом URL (локально проверен).
 
