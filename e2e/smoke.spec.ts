@@ -115,11 +115,15 @@ test.describe('Planner smoke', () => {
     }
     await expect(page.getByText(/Heavy day · 6 items/)).toBeVisible();
     await expect(page.locator('.cell__load .load-pip--on')).toHaveCount(3);
+    await expect(cell.locator('.cell__more')).toHaveText('+4');
+
+    await page.screenshot({ path: 'test-results/idz2-390-load.png', fullPage: true });
 
     await page.setViewportSize({ width: 320, height: 844 });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: 'test-results/idz2-320-load.png', fullPage: true });
   });
 });

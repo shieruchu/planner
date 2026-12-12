@@ -140,10 +140,10 @@ export function MonthGrid({
     >
       <section className="calendar" aria-label="Month">
         <div className="flex items-baseline gap-2 px-1">
-          <h1 className="font-display text-[42px] font-medium leading-none tracking-[-0.02em]">
+          <h1 className="hero-month font-display font-medium leading-none tracking-[-0.02em]">
             {monthName(month)}
           </h1>
-          <span className="font-display text-[42px] font-normal leading-none tracking-[-0.01em] text-[#B27B7A]">
+          <span className="hero-month font-display font-normal leading-none tracking-[-0.01em] text-[#B27B7A]">
             {yearLabel(month)}
           </span>
         </div>

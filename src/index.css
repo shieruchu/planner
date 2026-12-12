@@ -92,6 +92,11 @@
   padding: 2px 0 0;
 }
 
+/* Narrow phones: the one-line month hero shrinks instead of clipping the year. */
+.hero-month {
+  font-size: clamp(32px, 11vw, 42px);
+}
+
 /* Calendar card */
 
 .calendar {
@@ -305,7 +310,7 @@ body.is-dragging {
 }
 
 .cell--selected .cell__more {
-  color: var(--color-primary-foreground);
+  color: var(--color-muted-foreground);
 }
 
 .cell__late {
