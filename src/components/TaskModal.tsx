@@ -12,12 +12,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { diffDays, isValidIso, shortDayLabel, todayIso } from '@/lib/dates';
+import { diffDays, isValidIso, isValidTime, shortDayLabel, todayIso } from '@/lib/dates';
 import { distributeSteps } from '@/lib/plan';
 import type { Task } from '@/types';
 
 export type TaskDraft =
-  | { kind: 'deadline'; title: string; date: string }
+  | { kind: 'deadline'; title: string; date: string; time?: string }
   | { kind: 'long'; title: string; start: string; end: string; steps: string[] };
 
 interface TaskModalProps {
@@ -43,6 +43,9 @@ export function TaskModal({ task, defaultDate, onClose, onSubmit }: TaskModalPro
   const [kind, setKind] = useState<'deadline' | 'long'>(task ? task.kind : 'deadline');
   const [title, setTitle] = useState(task ? task.title : '');
   const [date, setDate] = useState(task && task.kind === 'deadline' ? task.date : defaultDate);
+  const [time, setTime] = useState(
+    task && task.kind === 'deadline' ? (task.time ?? '') : '',
+  );
   const [start, setStart] = useState(
     task && task.kind === 'long' ? task.start : longStartDefault,
   );
@@ -79,7 +82,11 @@ export function TaskModal({ task, defaultDate, onClose, onSubmit }: TaskModalPro
         setError('Pick a valid date.');
         return;
       }
-      onSubmit({ kind: 'deadline', title: trimmed, date });
+      if (time && !isValidTime(time)) {
+        setError('Pick a valid time.');
+        return;
+      }
+      onSubmit({ kind: 'deadline', title: trimmed, date, time: time || undefined });
       return;
     }
     if (!isValidIso(start) || !isValidIso(end)) {
@@ -158,18 +165,49 @@ export function TaskModal({ task, defaultDate, onClose, onSubmit }: TaskModalPro
           </div>
 
           {kind === 'deadline' ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="task-date" className="eyebrow">
-                Date
-              </Label>
-              <Input
-                id="task-date"
-                type="date"
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-                className="field-control h-11 border-border bg-card text-base"
-              />
-            </div>
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="task-date" className="eyebrow">
+                  Date
+                </Label>
+                <Input
+                  id="task-date"
+                  type="date"
+                  value={date}
+                  onChange={(event) => setDate(event.target.value)}
+                  className="field-control h-11 border-border bg-card text-base"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex min-h-11 items-center justify-between gap-2">
+                  <Label htmlFor="task-time" className="eyebrow">
+                    Time (optional)
+                  </Label>
+                  {time && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setTime('')}
+                      className="h-11 rounded-full px-2 text-xs font-semibold text-muted-foreground shadow-none"
+                    >
+                      All day
+                    </Button>
+                  )}
+                </div>
+                <Input
+                  id="task-time"
+                  type="time"
+                  step={60}
+                  value={time}
+                  onChange={(event) => setTime(event.target.value)}
+                  className="field-control h-11 border-border bg-card text-base"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Leave empty to keep the task all day.
+                </p>
+              </div>
+            </>
           ) : (
             <>
               <div className="flex gap-2">

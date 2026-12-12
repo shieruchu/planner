@@ -27,6 +27,11 @@ export function isValidIso(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && toIso(fromIso(value)) === value;
 }
 
+/** `HH:MM` in 24-hour local time, the only time format the planner stores. */
+export function isValidTime(value: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 export function startOfMonth(iso: string): string {
   return `${iso.slice(0, 7)}-01`;
 }

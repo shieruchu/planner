@@ -42,6 +42,14 @@ describe('parseTasks', () => {
     expect(parseTasks(wrap([]))).toEqual([]);
   });
 
+  it('keeps an optional time, rejects malformed times', () => {
+    const parsed = parseTasks(wrap([deadline({ time: '09:30' })]));
+    expect(parsed?.[0]).toMatchObject({ kind: 'deadline', time: '09:30' });
+    expect(parseTasks(wrap([deadline({ time: '9:30' })]))).toBeNull();
+    expect(parseTasks(wrap([deadline({ time: '24:00' })]))).toBeNull();
+    expect(parseTasks(wrap([deadline({ time: '' })]))).toBeNull();
+  });
+
   it('rejects a foreign version, broken JSON and a non-array task list', () => {
     expect(parseTasks(wrap([], 2))).toBeNull();
     expect(parseTasks('{ broken')).toBeNull();
@@ -65,7 +73,7 @@ describe('loadTasks and saveTasks', () => {
   });
 
   it('round-trips a saved set through localStorage', () => {
-    const tasks: Task[] = [deadline(), longTask()];
+    const tasks: Task[] = [deadline({ time: '09:30' }), longTask()];
     saveTasks(tasks);
     expect(loadTasks()).toEqual(tasks);
   });

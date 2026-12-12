@@ -18,6 +18,7 @@ import {
   buildDayIndex,
   collectOverdue,
   collectOverdueDays,
+  dayLoad,
   tasksForDay,
 } from './lib/plan';
 import type { Task } from './types';
@@ -62,6 +63,7 @@ export default function App() {
   const snapshot = useMemo(() => tasksForDay(tasks, selectedDay), [tasks, selectedDay]);
 
   const entry = dayIndex.get(selectedDay) ?? EMPTY_DAY;
+  const load = useMemo(() => dayLoad(entry), [entry]);
   // Внешний контекст дня (праздник и погода) — только на показ, в задачи не попадает.
   const dayExtras = useDayExtras(selectedDay);
   // Праздники видимых дней сетки — подпись к ячейке, а не задача: не хранится и не таскается.
@@ -105,12 +107,12 @@ export default function App() {
 
     if (editing) {
       if (editing.kind === 'deadline' && draft.kind === 'deadline') {
-        updateDeadline(editing.id, draft.title, draft.date);
+        updateDeadline(editing.id, draft.title, draft.date, draft.time);
       } else if (editing.kind === 'long' && draft.kind === 'long') {
         updateLong(editing.id, draft.title, draft.start, draft.end, draft.steps);
       }
     } else if (draft.kind === 'deadline') {
-      addDeadline(draft.title, draft.date);
+      addDeadline(draft.title, draft.date, draft.time);
     } else {
       addLong(draft.title, draft.start, draft.end, draft.steps);
     }
@@ -177,6 +179,7 @@ export default function App() {
           day={selectedDay}
           today={today}
           entry={entry}
+          load={load}
           overdue={overdue}
           extras={dayExtras}
           onOpenDay={() => setShowDay(true)}
@@ -217,6 +220,7 @@ export default function App() {
           <DayScreen
             day={selectedDay}
             today={today}
+            load={load}
             deadlines={snapshot.deadlines}
             longs={snapshot.longs}
             extras={dayExtras}

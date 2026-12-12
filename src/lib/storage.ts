@@ -1,5 +1,5 @@
 import type { DeadlineTask, LongTask, Step, Task } from '../types';
-import { isValidIso } from './dates';
+import { isValidIso, isValidTime } from './dates';
 
 export const STORAGE_KEY = 'cute-planner:v1';
 const STORAGE_VERSION = 1;
@@ -27,11 +27,13 @@ const isStep = (value: unknown): value is Step => {
 
 const isDeadline = (value: unknown): value is DeadlineTask => {
   if (!isRecord(value) || value.kind !== 'deadline') return false;
+  const time = value.time;
   return (
     isText(value.id) &&
     isText(value.title) &&
     typeof value.date === 'string' &&
     isValidIso(value.date) &&
+    (time === undefined || (typeof time === 'string' && isValidTime(time))) &&
     typeof value.done === 'boolean' &&
     typeof value.createdAt === 'string'
   );

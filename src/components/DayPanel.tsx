@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { DayExtras } from '@/hooks/useDayExtras';
 import { dayLabel, relativeDayLabel, shortDayLabel } from '@/lib/dates';
-import type { DayEntry, OverdueItem } from '@/lib/plan';
-import { groupStepsByTask, taskProgress } from '@/lib/plan';
+import type { DayEntry, DayLoad, OverdueItem } from '@/lib/plan';
+import { dayLoadLabel, groupStepsByTask, sortDeadlines, taskProgress } from '@/lib/plan';
 import type { Task } from '@/types';
 import { DayContext } from './DayContext';
 import { Progress } from './Progress';
@@ -16,6 +16,7 @@ interface DayPanelProps {
   day: string;
   today: string;
   entry: DayEntry;
+  load: DayLoad;
   overdue: OverdueItem[];
   extras: DayExtras;
   onOpenDay(): void;
@@ -30,6 +31,7 @@ export function DayPanel({
   day,
   today,
   entry,
+  load,
   overdue,
   extras,
   onOpenDay,
@@ -39,7 +41,15 @@ export function DayPanel({
   onDelete,
 }: DayPanelProps) {
   const groups = groupStepsByTask(entry.steps);
-  const isEmpty = entry.deadlines.length === 0 && groups.length === 0 && overdue.length === 0;
+  const deadlines = sortDeadlines(entry.deadlines);
+  const isEmpty = deadlines.length === 0 && groups.length === 0 && overdue.length === 0;
+  const loadLabel = dayLoadLabel(load.level);
+  const loadText =
+    load.total === 0
+      ? loadLabel
+      : `${loadLabel} · ${load.total} item${load.total === 1 ? '' : 's'}${
+          load.timed > 0 ? ` · ${load.timed} timed` : ''
+        }`;
 
   return (
     <section
@@ -52,7 +62,9 @@ export function DayPanel({
           <h2 className="font-display text-2xl font-medium leading-tight tracking-[-0.01em]">
             {dayLabel(day)}
           </h2>
-          <p className="mt-1 text-xs text-muted-foreground">{relativeDayLabel(day, today)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {relativeDayLabel(day, today)} · {loadText}
+          </p>
         </div>
         <Button
           type="button"
@@ -103,14 +115,15 @@ export function DayPanel({
         </Card>
       )}
 
-      {entry.deadlines.length > 0 && (
+      {deadlines.length > 0 && (
         <Card className="gap-0 rounded-[24px] border-border bg-card px-4 py-3 shadow-none">
           <p className="eyebrow mb-1">Deadlines</p>
           <TaskList>
-            {entry.deadlines.map((task) => (
+            {deadlines.map((task) => (
               <TaskRow
                 key={task.id}
                 tone="deadline"
+                lead={task.time}
                 title={task.title}
                 done={task.done}
                 onToggle={() => onToggleDeadline(task.id)}

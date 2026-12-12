@@ -10,6 +10,8 @@ export interface DeadlineTask {
   kind: 'deadline';
   title: string;
   date: string;
+  /** Optional local time `HH:MM`; absent means an all-day task. */
+  time?: string;
   done: boolean;
   createdAt: string;
 }

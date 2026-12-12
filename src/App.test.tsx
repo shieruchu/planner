@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -47,14 +47,20 @@ describe('Planner main scenario', () => {
 
     const dialog = await openEditor(user);
     await user.type(within(dialog).getByLabelText('Title'), 'Dentist');
+    fireEvent.change(within(dialog).getByLabelText('Time (optional)'), {
+      target: { value: '09:00' },
+    });
     await save(user);
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const panel = screen.getByRole('region', { name: /Tasks for/ });
     expect(within(panel).getByText('Dentist')).toBeInTheDocument();
+    expect(within(panel).getByText('09:00')).toBeInTheDocument();
+    expect(within(panel).getByText(/Light day · 1 item · 1 timed/)).toBeInTheDocument();
 
     const cell = document.querySelector(`[data-day="${today}"]`);
     expect(cell?.getAttribute('aria-label')).toContain('1 item');
+    expect(cell?.getAttribute('aria-label')).toContain('light day');
 
     await user.click(screen.getByRole('checkbox', { name: /Mark "Dentist" as done/ }));
     await waitFor(() =>
@@ -67,6 +73,35 @@ describe('Planner main scenario', () => {
     const reopenedPanel = screen.getByRole('region', { name: /Tasks for/ });
     expect(within(reopenedPanel).getByText('Dentist')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /Unmark "Dentist" as done/ })).toBeInTheDocument();
+  });
+
+  it('clears the time so the task becomes all-day again', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+
+    const dialog = await openEditor(user);
+    await user.type(within(dialog).getByLabelText('Title'), 'Dentist');
+    fireEvent.change(within(dialog).getByLabelText('Time (optional)'), {
+      target: { value: '09:00' },
+    });
+    await save(user);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Edit "Dentist"' }));
+    const editDialog = screen.getByRole('dialog');
+    expect(within(editDialog).getByLabelText('Time (optional)')).toHaveValue('09:00');
+    await user.click(within(editDialog).getByRole('button', { name: 'All day' }));
+    await save(user);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByText('09:00')).not.toBeInTheDocument();
+    const panel = screen.getByRole('region', { name: /Tasks for/ });
+    expect(within(panel).getByText(/Light day · 1 item/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/1 timed/)).not.toBeInTheDocument();
+
+    await waitFor(() => expect(storedTasks()).toHaveLength(1));
+    const [stored] = storedTasks() as Array<Record<string, unknown>>;
+    expect(stored).not.toHaveProperty('time');
   });
 
   it('creates a multi-day task with steps and updates the progress', async () => {

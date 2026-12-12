@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Step, Task } from '../types';
+import type { DeadlineTask, Step, Task } from '../types';
 import { addDays } from '../lib/dates';
 import { makeId } from '../lib/ids';
 import { distributeSteps } from '../lib/plan';
@@ -7,9 +7,9 @@ import { loadTasks, saveTasks } from '../lib/storage';
 
 export interface TasksApi {
   tasks: Task[];
-  addDeadline(title: string, date: string): void;
+  addDeadline(title: string, date: string, time?: string): void;
   addLong(title: string, start: string, end: string, stepTitles: string[]): void;
-  updateDeadline(id: string, title: string, date: string): void;
+  updateDeadline(id: string, title: string, date: string, time?: string): void;
   updateLong(id: string, title: string, start: string, end: string, stepTitles: string[]): void;
   deleteTask(id: string): void;
   toggleDeadline(id: string): void;
@@ -34,12 +34,13 @@ export function useTasks(): TasksApi {
     saveTasks(tasks);
   }, [tasks]);
 
-  const addDeadline = useCallback((title: string, date: string) => {
-    const task: Task = {
+  const addDeadline = useCallback((title: string, date: string, time?: string) => {
+    const task: DeadlineTask = {
       id: makeId(),
       kind: 'deadline',
       title,
       date,
+      ...(time ? { time } : {}),
       done: false,
       createdAt: new Date().toISOString(),
     };
@@ -59,11 +60,15 @@ export function useTasks(): TasksApi {
     setTasks((prev) => [...prev, task]);
   }, []);
 
-  const updateDeadline = useCallback((id: string, title: string, date: string) => {
+  const updateDeadline = useCallback((id: string, title: string, date: string, time?: string) => {
     setTasks((prev) =>
-      prev.map((task) =>
-        task.id === id && task.kind === 'deadline' ? { ...task, title, date } : task,
-      ),
+      prev.map((task) => {
+        if (task.id !== id || task.kind !== 'deadline') return task;
+        const next: DeadlineTask = { ...task, title, date };
+        if (time) next.time = time;
+        else delete next.time;
+        return next;
+      }),
     );
   }, []);
 

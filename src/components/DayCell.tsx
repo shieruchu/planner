@@ -3,7 +3,8 @@ import { AnimatePresence } from 'motion/react';
 import { dayLabel } from '@/lib/dates';
 import { dragId, type DragPayload } from '@/lib/drag';
 import { taskColor } from '@/lib/palette';
-import type { DayEntry } from '@/lib/plan';
+import type { DayEntry, DayLoadLevel } from '@/lib/plan';
+import { EMPTY_DAY, dayLoad, dayLoadLabel, sortDeadlines } from '@/lib/plan';
 import { TaskChip } from './TaskChip';
 
 interface DayCellProps {
@@ -29,6 +30,13 @@ interface CellItem {
 
 const MAX_CHIPS = 2;
 
+const pipsForLevel = (level: DayLoadLevel): number => {
+  if (level === 'light') return 1;
+  if (level === 'busy') return 2;
+  if (level === 'heavy') return 3;
+  return 0;
+};
+
 export function DayCell({
   day,
   entry,
@@ -41,9 +49,10 @@ export function DayCell({
   onSelect,
 }: DayCellProps) {
   const { setNodeRef, isOver } = useDroppable({ id: day });
+  const load = dayLoad(entry ?? EMPTY_DAY);
 
   const items: CellItem[] = [];
-  entry?.deadlines.forEach((task) => {
+  sortDeadlines(entry?.deadlines ?? []).forEach((task) => {
     items.push({
       title: task.title,
       done: task.done,
@@ -82,6 +91,7 @@ export function DayCell({
   const labelParts = [dayLabel(day)];
   if (holiday) labelParts.push(holiday);
   if (items.length > 0) labelParts.push(`${items.length} item${items.length === 1 ? '' : 's'}`);
+  if (load.total > 0) labelParts.push(dayLoadLabel(load.level).toLowerCase());
   const label = labelParts.join(', ');
 
   return (
@@ -117,6 +127,18 @@ export function DayCell({
         </AnimatePresence>
         {extra > 0 && <span className="cell__more">+{extra}</span>}
       </span>
+      {load.total > 0 && (
+        <span className="cell__load" aria-hidden="true">
+          {[0, 1, 2].map((index) => (
+            <span
+              key={index}
+              className={
+                index < pipsForLevel(load.level) ? 'load-pip load-pip--on' : 'load-pip'
+              }
+            />
+          ))}
+        </span>
+      )}
       {hasOverdue && <span className="cell__late" aria-hidden="true" />}
     </button>
   );

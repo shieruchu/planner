@@ -100,6 +100,64 @@ export function groupStepsByTask(entries: StepWithTask[]): StepGroup[] {
   return [...groups.values()];
 }
 
+export type DayLoadLevel = 'free' | 'light' | 'busy' | 'heavy';
+
+/** How full a day is: deadlines plus steps, independent of whether they are done. */
+export interface DayLoad {
+  total: number;
+  open: number;
+  done: number;
+  timed: number;
+  level: DayLoadLevel;
+}
+
+export const EMPTY_LOAD: DayLoad = { total: 0, open: 0, done: 0, timed: 0, level: 'free' };
+
+/** 0 → free, 1–2 → light, 3–5 → busy, 6+ → heavy. */
+export function loadLevel(total: number): DayLoadLevel {
+  if (total <= 0) return 'free';
+  if (total <= 2) return 'light';
+  if (total <= 5) return 'busy';
+  return 'heavy';
+}
+
+/**
+ * Load uses the planned volume, not the remaining one: a finished busy day stays
+ * visible on the calendar. Long-task spans, holidays and overdue items are not
+ * planned on this day and are not counted.
+ */
+export function dayLoad(entry: DayEntry): DayLoad {
+  const total = entry.deadlines.length + entry.steps.length;
+  const done =
+    entry.deadlines.filter((task) => task.done).length +
+    entry.steps.filter(({ step }) => step.done).length;
+  const timed = entry.deadlines.filter((task) => Boolean(task.time)).length;
+  return { total, open: total - done, done, timed, level: loadLevel(total) };
+}
+
+export function dayLoadLabel(level: DayLoadLevel): string {
+  switch (level) {
+    case 'free':
+      return 'Free day';
+    case 'light':
+      return 'Light day';
+    case 'busy':
+      return 'Busy day';
+    case 'heavy':
+      return 'Heavy day';
+  }
+}
+
+/** All-day tasks first, then by clock time, then by title. */
+export function sortDeadlines(deadlines: DeadlineTask[]): DeadlineTask[] {
+  return [...deadlines].sort((a, b) => {
+    const aTime = a.time ?? '';
+    const bTime = b.time ?? '';
+    if (aTime !== bTime) return aTime < bTime ? -1 : 1;
+    return a.title.localeCompare(b.title);
+  });
+}
+
 export interface WeekBand {
   task: LongTask;
   startIndex: number;

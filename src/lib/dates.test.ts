@@ -3,6 +3,7 @@ import {
   addDays,
   diffDays,
   isValidIso,
+  isValidTime,
   monthWeeks,
   relativeDayLabel,
 } from './dates';
@@ -14,6 +15,22 @@ describe('isValidIso', () => {
     expect(isValidIso('2026-02-30')).toBe(false);
     expect(isValidIso('26-01-01')).toBe(false);
     expect(isValidIso('')).toBe(false);
+  });
+});
+
+describe('isValidTime', () => {
+  it('accepts 24-hour HH:MM in the range 00:00–23:59', () => {
+    expect(isValidTime('00:00')).toBe(true);
+    expect(isValidTime('09:05')).toBe(true);
+    expect(isValidTime('23:59')).toBe(true);
+  });
+
+  it('rejects anything else', () => {
+    expect(isValidTime('24:00')).toBe(false);
+    expect(isValidTime('9:00')).toBe(false);
+    expect(isValidTime('09:60')).toBe(false);
+    expect(isValidTime('09:00:00')).toBe(false);
+    expect(isValidTime('')).toBe(false);
   });
 });
 

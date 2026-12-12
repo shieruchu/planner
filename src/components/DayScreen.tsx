@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { DayExtras } from '@/hooks/useDayExtras';
 import { dayLabel, relativeDayLabel, shortDayLabel } from '@/lib/dates';
-import { taskProgress } from '@/lib/plan';
+import type { DayLoad } from '@/lib/plan';
+import { dayLoadLabel, sortDeadlines, taskProgress } from '@/lib/plan';
 import type { DeadlineTask, LongTask, Task } from '@/types';
 import { DayContext } from './DayContext';
 import { Progress } from './Progress';
@@ -14,6 +15,7 @@ import { TaskRow } from './TaskRow';
 interface DayScreenProps {
   day: string;
   today: string;
+  load: DayLoad;
   deadlines: DeadlineTask[];
   longs: LongTask[];
   extras: DayExtras;
@@ -28,6 +30,7 @@ interface DayScreenProps {
 export function DayScreen({
   day,
   today,
+  load,
   deadlines,
   longs,
   extras,
@@ -52,6 +55,7 @@ export function DayScreen({
   }, [onClose]);
 
   const isEmpty = deadlines.length === 0 && longs.length === 0;
+  const sortedDeadlines = sortDeadlines(deadlines);
   const summary = `${deadlines.length} deadline${deadlines.length === 1 ? '' : 's'} · ${longs.length} task${longs.length === 1 ? '' : 's'}`;
 
   return (
@@ -78,7 +82,7 @@ export function DayScreen({
               {dayLabel(day)}
             </h2>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              {relativeDayLabel(day, today)} · {summary}
+              {relativeDayLabel(day, today)} · {summary} · {dayLoadLabel(load.level)}
             </p>
           </div>
           <Button
@@ -100,10 +104,11 @@ export function DayScreen({
             <p className="py-1 text-[13px] text-muted-foreground">No deadlines.</p>
           ) : (
             <TaskList>
-              {deadlines.map((task) => (
+              {sortedDeadlines.map((task) => (
                 <TaskRow
                   key={task.id}
                   tone="deadline"
+                  lead={task.time}
                   title={task.title}
                   done={task.done}
                   onToggle={() => onToggleDeadline(task.id)}

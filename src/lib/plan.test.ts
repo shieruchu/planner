@@ -5,10 +5,14 @@ import {
   buildWeekBands,
   collectOverdue,
   collectOverdueDays,
+  dayLoad,
+  dayLoadLabel,
   distributeSteps,
   groupStepsByTask,
+  sortDeadlines,
   taskProgress,
 } from './plan';
+import type { DayEntry } from './plan';
 
 const CREATED = '2026-11-20T07:14:05.512Z';
 
@@ -147,6 +151,97 @@ describe('buildWeekBands', () => {
     expect(band.endIndex).toBe(6);
     expect(band.continuesLeft).toBe(true);
     expect(band.continuesRight).toBe(true);
+  });
+});
+
+describe('sortDeadlines', () => {
+  it('puts all-day tasks first and then orders by clock time', () => {
+    const items = [
+      deadline('d3', '2026-11-20', 'Dinner', { time: '18:00' }),
+      deadline('d1', '2026-11-20', 'All day'),
+      deadline('d2', '2026-11-20', 'Dentist', { time: '09:00' }),
+    ];
+    expect(sortDeadlines(items).map((task) => task.id)).toEqual(['d1', 'd2', 'd3']);
+  });
+
+  it('breaks equal times by title and does not mutate the input', () => {
+    const items = [
+      deadline('b', '2026-11-20', 'Beta', { time: '09:00' }),
+      deadline('a', '2026-11-20', 'Alpha', { time: '09:00' }),
+    ];
+    expect(sortDeadlines(items).map((task) => task.id)).toEqual(['a', 'b']);
+    expect(items.map((task) => task.id)).toEqual(['b', 'a']);
+  });
+});
+
+describe('dayLoad', () => {
+  const empty: DayEntry = { deadlines: [], steps: [], spans: [] };
+
+  it('counts planned items, done items and timed deadlines', () => {
+    const task = longTask('l1', '2026-11-10', '2026-11-12', 'Birthday', [
+      '2026-11-11',
+      '2026-11-11',
+    ]);
+    const entry = buildDayIndex([
+      deadline('d1', '2026-11-11', 'Dentist', { time: '09:00' }),
+      deadline('d2', '2026-11-11', 'Lunch', { time: '13:00', done: true }),
+      task,
+    ]).get('2026-11-11');
+
+    expect(entry).toBeDefined();
+    const load = dayLoad(entry ?? empty);
+    expect(load).toEqual({
+      total: 4,
+      open: 3,
+      done: 1,
+      timed: 2,
+      level: 'busy',
+    });
+  });
+
+  it('keeps a finished day at its planned level', () => {
+    const load = dayLoad({
+      deadlines: [deadline('d1', '2026-11-20', 'Done', { done: true })],
+      steps: [],
+      spans: [],
+    });
+    expect(load.total).toBe(1);
+    expect(load.open).toBe(0);
+    expect(load.level).toBe('light');
+  });
+
+  it('ignores long-task spans: only deadlines and steps are planned work', () => {
+    const task = longTask('l1', '2026-11-10', '2026-11-30', 'Big project', []);
+    const entry = buildDayIndex([task]).get('2026-11-15');
+    expect(dayLoad(entry ?? empty)).toEqual({
+      total: 0,
+      open: 0,
+      done: 0,
+      timed: 0,
+      level: 'free',
+    });
+  });
+
+  it('applies the documented thresholds', () => {
+    const level = (count: number) => {
+      const deadlines = Array.from({ length: count }, (_, index) =>
+        deadline(`d${index}`, '2026-11-20', `Task ${index}`),
+      );
+      return dayLoad({ deadlines, steps: [], spans: [] }).level;
+    };
+    expect(level(0)).toBe('free');
+    expect(level(1)).toBe('light');
+    expect(level(2)).toBe('light');
+    expect(level(3)).toBe('busy');
+    expect(level(5)).toBe('busy');
+    expect(level(6)).toBe('heavy');
+  });
+
+  it('labels every level', () => {
+    expect(dayLoadLabel('free')).toBe('Free day');
+    expect(dayLoadLabel('light')).toBe('Light day');
+    expect(dayLoadLabel('busy')).toBe('Busy day');
+    expect(dayLoadLabel('heavy')).toBe('Heavy day');
   });
 });
 
