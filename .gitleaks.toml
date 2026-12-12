@@ -1,0 +1,8 @@
+# The planner has no production credentials. The demo sign-in pair is a
+# synthetic public string that is intentionally displayed in the UI.
+[allowlist]
+description = "Synthetic demo credentials and the reserved example.com email"
+regexes = [
+  '''littleplans''',
+  '''anna@example\.com''',
+]
