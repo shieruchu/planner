@@ -17,7 +17,9 @@
 5. Новый этап: + план по образцу `PLAN-YYYY-MM-DD-*.md`; статус плана — в шапке PRD.
 6. Вход (mock или реальный): + [PLAN-2026-11-20-auth.md](PLAN-2026-11-20-auth.md); mock — временный, не защита.
 7. Внешние данные (праздники, погода): + [ARCHITECTURE.md §11](ARCHITECTURE.md), PRD §4.1, [PLAN-2026-11-20-idz-final.md](PLAN-2026-11-20-idz-final.md).
-8. Сдача ИДЗ: + [README.md](README.md) (запуск, хранение), [SUBMISSION.md](SUBMISSION.md) (комментарий и ролик), [REFLECTION.md](REFLECTION.md).
+8. Тесты, CI, публикация: + [README.md](README.md) «Тесты» и «CI/CD», [ARCHITECTURE.md §12](ARCHITECTURE.md), `.github/workflows/ci.yml`.
+9. Безопасность: + [SECURITY.md](SECURITY.md).
+10. Сдача ИДЗ2: + [SUBMISSION.md](SUBMISSION.md), [README.md](README.md), [REFLECTION.md](REFLECTION.md), [PLAN-2026-12-12-idz2.md](PLAN-2026-12-12-idz2.md).
 
 ## 2. Как запускать
 
@@ -32,11 +34,13 @@ node $pnpm install    # зависимости; стор внутри проек
 node $pnpm dev --host 127.0.0.1   # http://127.0.0.1:5173/
 node $pnpm build      # tsc --noEmit && vite build
 node $pnpm preview    # предпросмотр dist/
+node $pnpm test       # Vitest: юнит, компоненты, хранилище
+node $pnpm test:e2e   # Playwright smoke; нужен build и Chromium
 ```
 
-- Node v24.21.0, pnpm 11.28.5, Vite 8 (Rolldown).
-- Внутри DSH `install`, `dev`, `build` требуют расширенных прав: Vite вызывает `net use`,
-  `workspace-write` отдаёт EPERM. Снаружи DSH ограничение не действует.
+- Node v24.21.0, pnpm 11.28.5, Vite 8 (Rolldown), Vitest 5, Playwright 1.66.
+- Внутри DSH `install`, `dev`, `build`, `test`, `test:e2e` требуют расширенных прав: Vite
+  вызывает `net use`, `workspace-write` отдаёт EPERM. Снаружи DSH ограничение не действует.
 - Dev-сервер поднимать с `--host 127.0.0.1`: Vite 8 иначе слушает только `localhost` (`::1`).
 - Если `http://127.0.0.1:5173/` не отвечает — сервер просто не запущен, это не поломка.
 
@@ -45,8 +49,10 @@ node $pnpm preview    # предпросмотр dist/
 - Стек фиксирован: без роутера, стейт-менеджера и date-библиотек; UI — только shadcn/ui.
   Новые зависимости, иконки, функции и экраны — только с согласования владельца.
 - Данные: `localStorage`, ключ `cute-planner:v1`, значение `{ version: 1, tasks }`. Даты —
-  `YYYY-MM-DD` без времени и UTC. Шаги вложены в длинную задачу, прогресс и просрочка
-  вычисляются. Ключ и схему менять нельзя без согласования.
+  `YYYY-MM-DD` без времени и UTC; у однодневной задачи есть необязательное `time` (`HH:MM`,
+  согласовано 2026-12-12). Шаги вложены в длинную задачу, прогресс, просрочка и нагрузка
+  вычисляются. Ключ, `version` и остальную схему менять нельзя без согласования; `time`
+  удалять/переименовывать нельзя — старые наборы должны читаться.
 - Слои: `src/lib/storage.ts` (чтение/запись/валидация, отсев старого демо-набора) →
   `src/hooks/useTasks.ts` (мутации + автосохранение) → `src/App.tsx` (view-состояние) →
   компоненты. Чистые правила — `src/lib/plan.ts` и `src/lib/dates.ts`: их можно проверять без DOM.
@@ -66,26 +72,38 @@ node $pnpm preview    # предпросмотр dist/
   Новый токен — один: `chip-turquoise` в DESIGN.md.
 - Цвет длинной задачи выводится из названия (`src/lib/palette.ts`), поэтому переименование
   меняет цвет полосы и её шагов. Это текущее поведение, а не баг.
-- Нет git и автотестов: откатиться некуда, проверка ручная. Перед крупной переработкой
-  попросить владельца зафиксировать состояние.
+- **Время и нагрузка (2026-12-12, ИДЗ2):** `time` у дедлайна, `sortDeadlines` и `dayLoad`
+  в `plan.ts`; время показывается в строке дня, нагрузка — тремя пипсами в сетке и текстом
+  в панели/полном дне. Новых цветов нет; полосы, праздник и Overdue в нагрузку не входят.
+- **Тесты и CI (2026-12-12):** Vitest + Testing Library (`src/**/*.test.ts(x)`,
+  `src/test/setup.ts`), Playwright (`e2e/`). GitHub Actions `.github/workflows/ci.yml`:
+  `verify` → `deploy` (GitHub Pages) → `smoke-live`; публикация только после зелёных проверок.
+  Репозиторий и приложение: https://github.com/shieruchu/planner,
+  https://shieruchu.github.io/planner/.
+- **Безопасность:** CSP-meta в production-сборке (в dev не вставляется), `referrer:
+  no-referrer`, `pnpm audit` и gitleaks в CI; mock-вход подписан `Demo sign in` и не является
+  защитой. Аудит и остаточные риски — [SECURITY.md](SECURITY.md).
 
 ## 4. Что проверять после доработки
 
-- [ ] `node $pnpm build` — exit 0; размер против базы ≈553 kB JS / 38 kB CSS (gzip ≈177 / 8);
+- [ ] `node $pnpm build` — exit 0; размер против базы ≈554 kB JS / 38 kB CSS (gzip ≈178 / 8);
       предупреждение о чанке >500 kB ожидаемо.
+- [ ] `node $pnpm test` — все тесты зелёные; `node $pnpm test:e2e` — smoke зелёный (нужен Chromium).
 - [ ] Dev-сервер открывается, консоль без ошибок и 404.
-- [ ] Сценарии §9 PRD 1–7 вручную: распределение шагов, Overdue + F5, CRUD дедлайна,
-      перетаскивание (мышь и палец), анимации и `prefers-reduced-motion`, праздники и погода
-      (включая блокировку API — строка скрывается, задачи работают), чип праздника в сетке
-      не перетаскивается и не редактируется.
-- [ ] 390×844 и 320 px: `scrollWidth` равен ширине окна, кнопка добавления доступна.
+- [ ] Сценарии §9 PRD 1–12 вручную: распределение шагов, Overdue + F5, CRUD дедлайна,
+      время и «All day», нагрузка free/light/busy/heavy, перетаскивание (мышь и палец),
+      анимации и `prefers-reduced-motion`, праздники и погода (включая блокировку API —
+      строка скрывается, задачи работают), чип праздника в сетке не перетаскивается.
+- [ ] 390×844 и 320 px: `scrollWidth` равен ширине окна, кнопка добавления доступна,
+      пипсы нагрузки не переполняют ячейку.
 - [ ] Данные: после F5 всё на месте; ключ и форма `cute-planner:v1` не изменились;
-      ранее сохранённые задачи читаются без миграции; новых ключей `localStorage` нет;
+      ранее сохранённые задачи без `time` читаются без миграции; новых ключей `localStorage` нет;
       на чистом профиле первый запуск даёт пустой календарь без демо-задач и `Reset demo`.
-- [ ] Mock-вход: гость/вход/ошибка/F5/выход, `cute-planner:v1` не меняется; см. [PLAN-2026-11-20-auth.md](PLAN-2026-11-20-auth.md) §12.4.
+- [ ] Mock-вход: `Demo sign in`, гость/вход/ошибка/F5/выход, `cute-planner:v1` не меняется; см. [PLAN-2026-11-20-auth.md](PLAN-2026-11-20-auth.md) §12.4.
+- [ ] CI на `main` — зелёный, включая `smoke-live`; публичная ссылка открывается инкогнито и проходит сценарий.
+- [ ] Безопасность: `pnpm audit --prod --audit-level=high` без high, gitleaks без утечек, CSP-meta в `dist/index.html` до скриптов, консоль опубликованной версии без CSP-нарушений.
 - [ ] Если менялся интерфейс — скриншоты 390×844 (для сетки ещё 320 px).
-- [ ] Перед сдачей ИДЗ — архив без `node_modules`, `dist`, `.pnpm-store`, `.review`, `.env`;
-      комментарий и ролик по [SUBMISSION.md](SUBMISSION.md).
+- [ ] Перед сдачей ИДЗ2 — README, SECURITY.md, комментарий и ссылки по [SUBMISSION.md](SUBMISSION.md); репозиторий и история без ключей и личных данных.
 
 ## 5. Какие документы обновлять
 
@@ -95,6 +113,8 @@ node $pnpm preview    # предпросмотр dist/
 | Токены, типографика, компоненты, запреты | [DESIGN.md](DESIGN.md) + дата последней проверки |
 | Крупный этап | новый `PLAN-YYYY-MM-DD-*.md`, статус — в шапке PRD |
 | Внешние данные (API, источники, поведение при сбое) | [PRD.md](PRD.md) §4.1, [ARCHITECTURE.md](ARCHITECTURE.md) §11, [DESIGN.md](DESIGN.md) |
+| Тесты, CI, публикация | [ARCHITECTURE.md](ARCHITECTURE.md) §12, [README.md](README.md), `.github/workflows/ci.yml`, [HANDOFF.md](HANDOFF.md) |
+| Безопасность, CSP, аудит, остаточные риски | [SECURITY.md](SECURITY.md), [PRD.md](PRD.md) §9 проверка 12, [README.md](README.md) |
 | Пакет сдачи ИДЗ (архив, комментарий, ролик) | [SUBMISSION.md](SUBMISSION.md), [README.md](README.md), [REFLECTION.md](REFLECTION.md) |
 | Состояние, ограничения, следующий шаг | [HANDOFF.md](HANDOFF.md) |
 | Любая завершённая правка кода или интерфейса | §10 «Ход работы» в PRD.md |
